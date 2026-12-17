@@ -9,6 +9,9 @@ import { getAttachment, getContent } from "./storage";
 import { sendMail } from "./outbound";
 import { testWebhook } from "./webhooks";
 
+// Role addresses that mail providers, DMARC reports and abuse desks expect to reach a human.
+const reservedHandles = new Set(["postmaster", "abuse", "hostmaster", "webmaster", "admin", "administrator", "root", "security", "noc", "mailer-daemon", "dmarc", "no-reply", "noreply"]);
+
 export const enrollment = new Hono<App>();
 
 enrollment.post("/", async (c) => {
@@ -18,6 +21,7 @@ enrollment.post("/", async (c) => {
   if (!/^am_join_[\w-]{43}$/.test(code)) throw new HttpError(401, "invalid_setup_code", "Setup code is invalid or expired.");
   const handle = field(input.handle, "handle", 40).trim().toLowerCase();
   if (!handlePattern.test(handle) || handle.includes("..")) invalid("Choose a handle using lowercase letters, digits, dots, underscores or hyphens.");
+  if (reservedHandles.has(handle)) throw new HttpError(409, "address_reserved", "That address is reserved for mail administration. Choose another handle.");
   const installation = await settings(c.env);
   if (!installation.domain) throw new HttpError(503, "domain_setup_required", "The owner must configure the mail domain.");
   const email = address(`${handle}@${installation.domain}`);

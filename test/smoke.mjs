@@ -140,6 +140,7 @@ try {
   const alice = await enroll(await invite("Hermes"), "hermes");
   const secondCode = await invite("OpenClaw");
   await enroll(secondCode, "hermes", 409);
+  await enroll(secondCode, "postmaster", 409);
   const outcomes = await Promise.all([
     enroll(secondCode, "claw", [201, 401]),
     enroll(secondCode, "claw-other", [201, 401]),

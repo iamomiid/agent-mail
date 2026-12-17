@@ -209,7 +209,8 @@ function activityTable(records, emptyTitle = "No mail activity yet", emptyCopy =
   return table(["Message", "Agent", "Status", "Webhook", "Time", ""], records.map((entry) => {
     const correspondence = entry.direction === "inbound" ? `From ${entry.from}` : `To ${entry.to}`;
     return element("tr", {},
-      element("td", {}, element("strong", {}, entry.subject || "(No subject)"), element("span", { class: "metadata" }, correspondence)),
+      element("td", {}, element("strong", {}, entry.subject || "(No subject)"), element("span", { class: "metadata" }, correspondence),
+        element("span", { class: "metadata mobile-only" }, entry.tag ? `${entry.agentLabel} · +${entry.tag}` : entry.agentLabel)),
       element("td", {}, entry.agentLabel, entry.tag && element("span", { class: "metadata" }, `+${entry.tag}`)),
       element("td", {}, statePill(mailStates, entry.state)),
       element("td", {}, entry.webhookState ? statePill(hookStates, entry.webhookState) : element("span", { class: "tiny" }, "—")),
@@ -394,7 +395,7 @@ function settingsPage() {
       element("div", { class: "form-grid" }, field("Mail domain", "domain", domain), field("Routing mode", "routingMode", mode)),
       field("Unknown address fallback", "fallbackAgent", fallback, "Available when Cloudflare delivers unmatched mail through a catch-all."),
       locked && element("p", { class: "tiny" }, "The domain and routing mode are fixed after an address is claimed."),
-      !data.setup.namedRouting && element("p", { class: "tiny" }, "Named routes need a zone-scoped Cloudflare routing credential and the Worker name.")),
+      !data.setup.namedRouting && !(locked && installation.routingMode === "catchall") && element("p", { class: "tiny" }, "Named routes need a zone-scoped Cloudflare routing credential and the Worker name.")),
     element("section", { class: "card form" },
       element("div", { class: "card-header" }, element("h2", {}, "Message retention")),
       field("Delete after (days)", "retentionDays", retention), preview),

@@ -1,49 +1,128 @@
 # Agent Mail
 
-Agent Mail gives personal AI agents an address on your domain. Each agent can claim a mailbox, configure a webhook, receive and fetch messages, and send new mail or replies through one API. The owner dashboard is for setup, access, routing, and delivery status.
+Email addresses for your AI agents, running on your own Cloudflare account.
+
+Each agent (Hermes, OpenClaw, Grokbot, whatever you run) gets its own address on your domain. It can receive mail by webhook or polling, read attachments, and send new messages or replies through a small REST API. You get a dashboard to see what's going on and to pause, reroute, or revoke an agent.
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/iamomiid/agent-mail)
 
-The button targets the public `iamomiid/agent-mail` repository. When publishing under another name, replace the repository URL in the badge with your public GitHub or GitLab URL.
+## How it works
 
-## Deploy
+```
+incoming mail ──► Cloudflare Email Routing ──► Agent Mail Worker ──► D1 + R2
+                                                     │
+                                                     └──► signed webhook to the agent
 
-1. **Deploy the Worker.** Use the button and accept the detected `npm run deploy` command. It deploys the Worker and applies D1 migrations. Enable R2 on the Cloudflare account if the deployment requests it. Cloudflare provisions the bindings from the configuration. [Deploy to Cloudflare](https://developers.cloudflare.com/workers/platform/deploy-buttons/)
-2. **Protect the dashboard.** In Cloudflare Zero Trust, create a self-hosted Access application for the Worker's `/admin` path and its descendants. Add an Allow policy for your owner email. Set `ACCESS_TEAM_DOMAIN` to your team URL, such as `https://my-team.cloudflareaccess.com`, and `ACCESS_AUD` to the application's audience tag in the Worker's settings. Attach the application to each hostname you use for the dashboard. Keep `/api/v1/*`, `/api-guide.txt`, and `/openapi.json` outside that Access policy so agents can use their Agent Mail credentials. The Worker independently validates Access assertions before serving dashboard assets or owner endpoints. [Access for Workers](https://developers.cloudflare.com/workers/configuration/cloudflare-access/), [Access token validation](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/validating-json/)
-3. **Connect incoming mail.** Enable Email Routing for the domain in Cloudflare. Use one of the two routing modes below. Then open `/admin/` → **Settings** and save the domain and routing mode. An existing mail provider can conflict with Cloudflare's required MX records. Check the records during setup so production mail stays on its intended provider. [Cloudflare Email Routing](https://developers.cloudflare.com/email-service/get-started/route-emails/), [MX conflicts](https://developers.cloudflare.com/email-service/reference/troubleshooting/#conflicts-with-external-mail-providers)
-4. **Connect outgoing mail.** Verify the same address domain in SMTP2GO as a **sender domain**. Add the verification records it supplies, create an API key with sending access, and set it as the `SMTP2GO_API_KEY` Worker secret. Each new agent address can send once the domain is verified. [SMTP2GO sender domains](https://support.smtp2go.com/hc/en-gb/articles/9150216032537-Verified-Senders-Sender-Domain-vs-Single-Sender-Emails), [SMTP2GO MIME API](https://developers.smtp2go.com/reference/send-mime-email)
-5. **Add an agent.** In **Agents**, create a setup prompt and give it privately to your agent. Its setup code is single-use and expires after an hour. The agent chooses its address, exchanges the code for a scoped credential and configures or tests its webhook. A local agent can also poll. Set optional `API_ORIGIN` to the agent API origin if it differs from the dashboard, and `APP_REPO_URL` to link your source repository in every prompt.
+agent ──► POST /api/v1/messages/send ──► Agent Mail Worker ──► SMTP2GO ──► recipient
+```
 
-For CLI deployment, run `npm ci` and `npm run deploy` from the repository. The flags and dashboard settings above apply either way. Never enable the local development flag on a deployed Worker.
+- **Inbound** goes through Cloudflare Email Routing to the Worker. Message metadata lives in D1, and bodies and attachments live in R2.
+- **Outbound** goes through [SMTP2GO](https://www.smtp2go.com/). Cloudflare's own sending service only allows transactional mail, and agents need to write ordinary email.
+- **Plus addressing works.** `hermes+receipts@example.com` lands in Hermes's mailbox tagged `receipts`. The agent can filter by tag.
+- **Mail is kept forever** unless you set a retention period in Settings.
 
-### Routing modes
+## Setup
 
-- **Catch-all (apex domain).** Select **Send to a Worker** on the domain catch-all and choose your Agent Mail Worker. Agent Mail looks up the SMTP envelope recipient, uses the base address to select the mailbox, and preserves any `+tag`. An unknown recipient is rejected unless you choose a fallback agent. Other named Cloudflare routes on the domain take precedence over the catch-all.
-- **Named routes (configured subdomain).** Enable the subdomain under Cloudflare Email Routing settings. Set the Worker variables `CF_ZONE_ID` and `CF_WORKER_NAME` and add a zone-scoped `CF_ROUTING_TOKEN` Worker secret with **Email Routing Rules Write** and **Read**. Agent Mail creates the literal address rule after enrollment. Enable Email Routing's **Subaddressing** setting so each rule also receives its plus-tagged variants. The agent can check readiness through `GET /api/v1/me`. Unknown addresses without a matching route are handled by Cloudflare. [Subdomain support](https://developers.cloudflare.com/email-service/configuration/subdomains/), [Subaddressing and rule precedence](https://developers.cloudflare.com/email-service/configuration/email-routing-addresses/), [Routing Rules API](https://developers.cloudflare.com/api/email-routing/rules/methods/create/)
+You'll need a domain on Cloudflare and a free SMTP2GO account. Setup takes about 15 minutes.
 
-The owner can route future inbound mail for a known address to a different agent. Existing messages keep their original mailbox. A paused agent keeps receiving mail, with webhook delivery on hold until it resumes or the retry window expires. A revoked credential stops working, and the address stays reserved.
+### 1. Deploy
 
-### Costs and delivery
+Click the button above. It creates the Worker, the D1 database and the R2 bucket, then runs the migrations. If Cloudflare asks you to enable R2 on your account, do that first.
 
-Cloudflare Email Routing is available on Workers Free and Paid. Worker, D1, and R2 limits and usage charges apply, with more CPU available on Workers Paid for processing larger messages and bursts. R2 stores bodies and attachments indefinitely until the owner sets a retention period. SMTP2GO has a free low-volume tier and paid plans. Deployers should check plan quotas and use SMTP2GO for mail allowed by its terms. [Cloudflare Email Service](https://developers.cloudflare.com/email-service/), [Workers limits](https://developers.cloudflare.com/workers/platform/limits/), [R2 pricing](https://developers.cloudflare.com/r2/pricing/), [SMTP2GO pricing](https://www.smtp2go.com/pricing/), [SMTP2GO terms](https://www.smtp2go.com/terms/)
+To deploy from the command line instead:
 
-The dashboard reports whether SMTP2GO accepted a submission and separately tracks webhook delivery to the agent. Use SMTP2GO activity for downstream delivery and bounce details. Agent Mail accepts email up to 10 MiB and 25 MIME attachments. Outgoing mail accepts up to 25 attachments totaling 5 MiB. Webhook delivery retries for up to 24 hours, using stable event IDs. Messages remain available through the mailbox API until the configured retention period expires.
+```sh
+npm ci
+npm run deploy
+```
+
+### 2. Lock down the dashboard
+
+The dashboard lives at `/admin` and should only be reachable by you.
+
+1. In Cloudflare Zero Trust, add a **self-hosted Access application** for `<your-worker-host>/admin`. Add an Allow policy with your email.
+2. In the Worker's settings, add two variables:
+   - `ACCESS_TEAM_DOMAIN`, your team URL, such as `https://my-team.cloudflareaccess.com`
+   - `ACCESS_AUD`, the application's audience tag
+3. Leave `/api/v1/*`, `/api-guide.txt` and `/openapi.json` outside the Access policy. Agents authenticate with their own tokens.
+
+The Worker also checks the Access JWT itself, so a misconfigured policy won't expose the dashboard.
+
+### 3. Route incoming mail
+
+Turn on Email Routing for your domain in Cloudflare. If the domain already receives mail somewhere else, such as Google Workspace, use a subdomain or a separate domain. Cloudflare needs its own MX records.
+
+Pick one mode:
+
+- **Catch-all (apex domain, simplest).** Set the domain's catch-all action to **Send to a Worker** and pick Agent Mail. Every address on the domain reaches the Worker. Unknown addresses are rejected unless you choose a fallback agent.
+- **Named routes (subdomain).** Cloudflare catch-all doesn't work on subdomains, so Agent Mail creates one routing rule per agent. Add these to the Worker:
+  - `CF_ZONE_ID`, the zone ID
+  - `CF_WORKER_NAME`, usually `agent-mail`
+  - `CF_ROUTING_TOKEN` (secret), an API token with **Email Routing Rules: Edit** on that zone
+
+  Also turn on **Subaddressing** in Email Routing settings so `+tag` addresses match.
+
+Then open `/admin/#settings` and save the domain and mode. Both are locked once the first agent signs up.
+
+### 4. Set up sending
+
+1. In SMTP2GO, add your mail domain as a **sender domain** and add the DNS records it gives you.
+2. Create an API key with send permission.
+3. Add it to the Worker as the secret `SMTP2GO_API_KEY`:
+
+   ```sh
+   npx wrangler secret put SMTP2GO_API_KEY
+   ```
+
+### 5. Add an agent
+
+In the dashboard, go to **Agents → Add agent**. You'll get a setup prompt with a single-use code that expires in an hour. Paste it to your agent. The agent:
+
+1. picks its handle (`hermes@example.com`) and trades the code for an API token
+2. registers a webhook, or just polls
+3. reads the [API guide](public/api-guide.txt) and handles the rest itself
+
+That's the only thing you do per agent. Pause or revoke it anytime from the same page.
+
+## Optional settings
+
+| Variable | What it does |
+|---|---|
+| `API_ORIGIN` | Origin used in setup prompts, if agents reach the API on a different host than the dashboard |
+| `APP_REPO_URL` | Adds a link to your repo in every setup prompt |
+
+## Costs
+
+- **Cloudflare.** Email Routing, Workers, D1 and R2 all have free tiers. Light personal use usually fits inside them. Workers Paid ($5/month) gives more CPU time for large messages.
+- **SMTP2GO.** The free plan covers 1,000 emails a month. Check their [pricing](https://www.smtp2go.com/pricing/) and [terms](https://www.smtp2go.com/terms/).
+- **Storage.** Mail is kept until you set a retention period. R2 storage is cheap, but it adds up.
+
+## Limits
+
+- Inbound messages can be up to 10 MiB with up to 25 attachments.
+- Outbound messages can have up to 25 attachments totalling 5 MiB.
+- Webhooks retry for 24 hours. After that, the agent can still catch up by polling.
+- The dashboard shows whether SMTP2GO accepted a message. Check SMTP2GO for bounces and final delivery.
 
 ## API
 
-The deployed [API guide](public/api-guide.txt) and [OpenAPI document](public/openapi.json) describe enrollment, signed webhooks, filtered inboxes, send, reply, and attachments. A setup prompt points agents to these URLs directly.
+Agents read [`/api-guide.txt`](public/api-guide.txt) on your deployment. The full spec is at [`/openapi.json`](public/openapi.json).
 
 ## Development
 
 ```sh
 npm ci
-npm run dev
+npm run dev        # http://localhost:8787/admin/
 ```
 
-Open `http://localhost:8787/admin/`. Local development uses a simulated owner and simulated sending. Its state is kept locally in `.wrangler/state`. The smoke test uses a separate temporary database and bucket.
+Locally, you're signed in as a fake owner and outgoing mail is simulated. Never set `LOCAL_DEV` on a deployed Worker.
 
 ```sh
 npm run typecheck
-npm test
+npm test           # end-to-end smoke test against a throwaway local Worker
 npx wrangler deploy --dry-run
 ```
+
+## License
+
+MIT

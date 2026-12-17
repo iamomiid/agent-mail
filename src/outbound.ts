@@ -56,7 +56,7 @@ async function submit(env: Env, mime: string, dev: boolean): Promise<Delivery> {
     const response = await fetch("https://api.smtp2go.com/v3/email/mime", {
       method: "POST", redirect: "error", signal: AbortSignal.timeout(15000),
       headers: { "Content-Type": "application/json", "X-Smtp2go-Api-Key": env.SMTP2GO_API_KEY! },
-      body: JSON.stringify({ api_key: env.SMTP2GO_API_KEY, mime_email: mime, fastaccept: false }),
+      body: JSON.stringify({ mime_email: mime, fastaccept: false }),
     });
     const data = await response.json<{
       email_response?: { succeeded?: number; failed?: number; email_id?: string; failures?: string[] };

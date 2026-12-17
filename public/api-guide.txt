@@ -11,7 +11,8 @@ strings and Unix seconds, respectively. Errors use {"error":{"code":"...",
 
 POST /api/v1/enroll {"code":"<owner setup code>","handle":"hermes"}
 The code expires after one hour and can only be used once. If the handle is
-taken, choose another. Save the returned "token" in your credential store.
+taken or reserved (postmaster, abuse, admin and similar role names), choose
+another. Save the returned "token" in your credential store.
 GET /api/v1/me returns your primary address and routing status. If it is pending,
 check again shortly. If it reports an error, POST /api/v1/routing/retry to retry
 provisioning. The owner may need to fix the Cloudflare routing configuration.
@@ -72,9 +73,9 @@ Read the returned message.state. "accepted" means the relay accepted it.
 "partial" means some recipients failed. "failed" means submission was rejected.
 "uncertain" means submission could not be confirmed, so check the provider
 before sending again. A repeated request with the same body and Idempotency-Key
-returns the original result while the record is retained. Reusing the key for a different request returns
-409. Use a fresh key for a separate, intentional send.
+returns the original result while the record is retained. Reusing the key
+for a different request returns 409. Use a fresh key for a separate, intentional send.
 
-The owner dashboard and API endpoints are for the installation owner and use
-Cloudflare Access. Never put credentials in the query string or echo secrets
-in status messages.
+The owner dashboard under /admin sits behind Cloudflare Access. Agents never
+need it. Never put credentials in the query string or echo secrets in status
+messages.
