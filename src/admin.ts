@@ -6,6 +6,7 @@ import {
 import { sendingConfigured } from "./outbound";
 import { provisionAddress, routingConfigured } from "./routing";
 import { localDev } from "./security";
+import { getAttachment, getContent } from "./storage";
 
 export const adminApi = new Hono<App>();
 
@@ -158,4 +159,40 @@ adminApi.post("/agents/:id/routing/retry", async (c) => {
   if (agent.routing_status !== "ready") await provisionAddress(c.env, agent);
   const updated = (await c.env.DB.prepare("SELECT * FROM agents WHERE id = ?").bind(agent.id).first<Agent>())!;
   return c.json({ agent: agentView(updated) });
+});
+
+async function ownerMessage(env: App["Bindings"], id: string): Promise<Message> {
+  const message = await env.DB.prepare("SELECT * FROM messages WHERE id = ? AND state NOT IN ('staging', 'purging')").bind(id).first<Message>();
+  if (!message) throw new HttpError(404, "message_not_found", "Message not found.");
+  return message;
+}
+
+adminApi.get("/messages/:id", async (c) => {
+  const message = await ownerMessage(c.env, c.req.param("id"));
+  const content = await getContent(c.env, message.id);
+  return c.json({
+    message: messageView(message),
+    content: content ? { text: content.text, hasHtml: !!content.html?.trim(), attachments: content.attachments } : null,
+  });
+});
+
+// Email HTML is untrusted. It is served on its own response with a sandbox policy: no scripts, no
+// same-origin access, no network loads (remote images are tracking pixels), and only frameable by the dashboard.
+adminApi.get("/messages/:id/html", async (c) => {
+  const message = await ownerMessage(c.env, c.req.param("id"));
+  const html = (await getContent(c.env, message.id))?.html;
+  if (!html) throw new HttpError(404, "html_not_found", "This message has no HTML body.");
+  return new Response(html, {
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Content-Security-Policy": "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'",
+    },
+  });
+});
+
+adminApi.get("/messages/:id/attachments/:index", async (c) => {
+  const message = await ownerMessage(c.env, c.req.param("id"));
+  const index = c.req.param("index");
+  if (!/^\d+$/.test(index)) throw new HttpError(404, "attachment_not_found", "Attachment not found.");
+  return getAttachment(c.env, message, Number(index));
 });

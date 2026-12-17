@@ -33,6 +33,11 @@ const icons = {
   alert: '<path d="M12 4 3 20h18z"/><path d="M12 10v4m0 3v.01"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
   chevrons: '<path d="m13 6 6 6-6 6M5 6l6 6-6 6"/>',
+  expand: '<path d="M14 4h6v6m0-6-7 7M10 20H4v-6m0 6 7-7"/>',
+  side: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M13 4.5v15"/>',
+  center: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><rect x="7.5" y="7.5" width="9" height="9" rx="1"/>',
+  download: '<path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19h14"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
 };
 
 function element(tag, attributes = {}, ...children) {
@@ -72,6 +77,9 @@ const clockTime = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: 
 const filters = { activity: { view: "all", agent: "", query: "" }, agents: { view: "all", query: "" } };
 let data;
 let peekId = null;
+const peekModes = { side: "Side peek", center: "Center peek", full: "Full page" };
+let peekMode = (() => { try { return peekModes[localStorage.getItem("agentmail.peek")] ? localStorage.getItem("agentmail.peek") : "center"; } catch { return "center"; } })();
+const bodies = new Map();
 let toastTimer;
 let loadSequence = 0;
 
@@ -272,53 +280,159 @@ function showPrompts(invites) {
     element("div", { class: "form-actions" }, button("Done", () => { modal.close(); void load(); }, { tone: "primary" })));
 }
 
-// ---------- message peek
+// ---------- messages: side peek, center peek or full page (like Notion)
 
-function openPeek(id) {
+function messageEntry(id) {
+  return data?.activity.find((item) => item.id === id) ?? bodies.get(id)?.entry ?? null;
+}
+
+function openMessage(id) {
+  if (peekMode === "full") { location.hash = `#message/${encodeURIComponent(id)}`; return; }
   peekId = id;
   renderPeek();
   render();
 }
 
 function closePeek() {
+  if (!peekId) return;
   peekId = null;
   peek.hidden = true;
+  peek.replaceChildren();
+  document.body.classList.remove("peek-open");
   render();
 }
 
-function renderPeek() {
-  const entry = data?.activity.find((item) => item.id === peekId);
-  if (!entry) { peek.hidden = true; return; }
+function setPeekMode(mode, id) {
+  peekMode = mode;
+  try { localStorage.setItem("agentmail.peek", mode); } catch { /* preference only */ }
+  if (mode === "full") {
+    peekId = null;
+    peek.hidden = true;
+    document.body.classList.remove("peek-open");
+    location.hash = `#message/${encodeURIComponent(id)}`;
+  } else if (route().page === "message") {
+    peekId = null;
+    history.back();
+    notify(`Messages now open in ${peekModes[mode].toLowerCase()}`);
+  } else {
+    renderPeek();
+  }
+}
+
+function modeSwitch(id) {
+  const select = element("select", { class: "db-filter", "aria-label": "Open messages as" },
+    Object.entries(peekModes).map(([value, label]) => element("option", { value }, label)));
+  select.value = route().page === "message" ? "full" : peekMode;
+  select.addEventListener("change", () => setPeekMode(select.value, id));
+  return select;
+}
+
+async function fetchBody(id) {
+  if (bodies.has(id) && bodies.get(id).content !== undefined) return bodies.get(id);
+  const result = await api(`/messages/${encodeURIComponent(id)}`);
+  const record = { entry: bodies.get(id)?.entry ?? null, ...result };
+  bodies.set(id, record);
+  return record;
+}
+
+function bodySection(id) {
+  const section = element("div", { class: "mail-body" }, element("p", { class: "faint" }, "Loading message…"));
+  fetchBody(id).then(({ content }) => {
+    if (!content) {
+      section.replaceChildren(callout("🗄️", "gray", "The message body is no longer stored. It may have expired under your retention setting."));
+      return;
+    }
+    const text = content.text?.trim() ? element("div", { class: "mail-text" }, content.text) : null;
+    const html = content.hasHtml ? element("iframe", {
+      class: "mail-frame", sandbox: "", title: "HTML version of the email", referrerpolicy: "no-referrer", loading: "lazy",
+      src: `/admin/api/messages/${encodeURIComponent(id)}/html`,
+    }) : null;
+    const panes = element("div");
+    const show = (which) => {
+      panes.replaceChildren(which === "html" ? html : text);
+      tabs.forEach((tab) => tab.setAttribute("aria-pressed", String(tab.dataset.pane === which)));
+    };
+    const tabs = [html && ["html", "HTML"], text && ["text", "Plain text"]].filter(Boolean).map(([pane, label]) =>
+      element("button", { class: "view-tab", type: "button", "data-pane": pane, onclick: () => show(pane) }, label));
+    const files = content.attachments ?? [];
+    const parts = [
+      element("div", { class: "db-bar" }, tabs.length > 1 ? tabs : element("span", { class: "view-tab", "aria-pressed": "true" }, tabs[0]?.textContent ?? "Message"),
+        html && element("span", { class: "db-tools faint mail-note" }, "Remote images and scripts are blocked")),
+      tabs.length ? panes : element("p", { class: "faint mail-empty" }, "This message has no body."),
+    ];
+    if (files.length) parts.push(heading("Attachments", element("span", { class: "view-count" }, number.format(files.length))),
+      element("div", { class: "files" }, files.map((file) => element("a", {
+        class: "file", href: `/admin/api/messages/${encodeURIComponent(id)}/attachments/${file.index}`, download: file.name,
+      }, icon("file"), element("span", { class: "file-name" }, file.name), element("span", { class: "faint" }, `${formatBytes(file.size)} · ${file.type}`), icon("download")))));
+    section.replaceChildren(...parts);
+    if (tabs.length) show(html ? "html" : "text");
+  }).catch((error) => section.replaceChildren(callout("⚠️", "red", error.message)));
+  return section;
+}
+
+function messageDocument(entry) {
   const inbound = entry.direction === "inbound";
   const agent = data.agents.find((item) => item.id === entry.agentId);
   const rows = [
     ["status", "Status", stateTag(mailStates, entry.state)],
-    ["user", "Mailbox", agent ? element("a", { class: "muted-link", href: `#agent/${agent.id}`, onclick: () => closePeek() }, entry.agentLabel) : entry.agentLabel],
+    ["user", "Mailbox", agent ? element("a", { class: "muted-link", href: `#agent/${agent.id}` }, agent.label) : entry.agentLabel ?? null],
     ["at", "From", entry.from],
     ["send", "To", entry.to],
     entry.tag && ["tag", "Plus tag", tag("+" + entry.tag, "purple")],
     ["calendar", inbound ? "Received" : "Sent", fullDate.format(entry.createdAt * 1000)],
-    ["file", "Size", `${formatBytes(entry.bytes)}${entry.attachmentCount ? ` · ${entry.attachmentCount} attachment${entry.attachmentCount === 1 ? "" : "s"}` : ""}`],
-    entry.webhookState && ["hook", "Webhook", element("span", {}, stateTag(hookStates, entry.webhookState),
-      element("span", { class: "faint" }, ` ${entry.webhookAttempts} attempt${entry.webhookAttempts === 1 ? "" : "s"}${entry.webhookStatus ? ` · HTTP ${entry.webhookStatus}` : ""}`))],
-    ["hash", "Record ID", element("code", {}, entry.id)],
+    entry.webhookState && ["hook", "Webhook", [stateTag(hookStates, entry.webhookState),
+      element("span", { class: "faint" }, `${entry.webhookAttempts} attempt${entry.webhookAttempts === 1 ? "" : "s"}${entry.webhookStatus ? ` · HTTP ${entry.webhookStatus}` : ""}`)]],
+    ["file", "Size", formatBytes(entry.bytes)],
     entry.messageId && ["hash", "Message-ID", element("code", {}, entry.messageId)],
   ];
-  peek.replaceChildren(
-    element("div", { class: "peek-bar" }, iconButton("chevrons", "Close details", closePeek)),
-    element("div", { class: "peek-body" },
-      element("div", { class: "page-icon", "aria-hidden": "true" }, inbound ? "📥" : "📤"),
-      element("h1", { class: "page-title" }, entry.subject || "(No subject)"),
-      props(rows),
-      entry.error && callout("⚠️", entry.state === "failed" ? "red" : "yellow", entry.error),
-      entry.webhookError && callout("🪝", "yellow", element("strong", {}, "Last webhook attempt: "), entry.webhookError),
-      element("p", { class: "faint" }, "Message bodies stay private to the agent. Agents read them through the API.")));
-  peek.hidden = false;
+  return [
+    element("div", { class: "page-icon", "aria-hidden": "true" }, inbound ? "📥" : "📤"),
+    element("h1", { class: "page-title" }, entry.subject || "(No subject)"),
+    props(rows),
+    entry.error && callout("⚠️", entry.state === "failed" ? "red" : "yellow", entry.error),
+    entry.webhookError && callout("🪝", "yellow", element("strong", {}, "Last webhook attempt: "), entry.webhookError),
+    element("div", { class: "divider" }),
+    bodySection(entry.id),
+  ];
 }
+
+function renderPeek() {
+  const entry = messageEntry(peekId);
+  if (!entry) { closePeek(); return; }
+  const mode = peekMode === "side" ? "side" : "center";
+  const panel = element("div", { class: "peek-panel", role: "dialog", "aria-modal": mode === "center" ? "true" : undefined, "aria-label": entry.subject || "Message" },
+    element("div", { class: "peek-bar" },
+      iconButton(mode === "side" ? "chevrons" : "close", "Close", closePeek),
+      iconButton("expand", "Open as full page", () => setPeekMode("full", entry.id)),
+      element("span", { class: "peek-spacer" }),
+      modeSwitch(entry.id)),
+    element("div", { class: "peek-body" }, messageDocument(entry)));
+  peek.className = `peek ${mode}`;
+  peek.replaceChildren(panel);
+  peek.hidden = false;
+  document.body.classList.toggle("peek-open", mode === "center");
+}
+
+peek.addEventListener("click", (event) => { if (event.target === peek && peek.classList.contains("center")) closePeek(); });
 
 addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !modal.open && peekId) closePeek();
 });
+
+function messagePage(id) {
+  const entry = messageEntry(id);
+  if (!entry) {
+    const holder = element("div", { class: "page wide" }, element("p", { class: "loading" }, "Loading message…"));
+    api(`/messages/${encodeURIComponent(id)}`).then((result) => {
+      bodies.set(id, { entry: result.message, ...result });
+      if (route().page === "message" && route().id === id) render();
+    }).catch((error) => holder.replaceChildren(page({ icon: "🫥", title: "Message not found" }, callout("⚠️", "red", error.message))));
+    return holder;
+  }
+  return element("div", { class: "page" },
+    element("div", { class: "page-tools" }, modeSwitch(id)),
+    messageDocument(entry));
+}
 
 // ---------- activity table (shared)
 
@@ -335,7 +449,7 @@ function activityRows(records, { mailbox = true } = {}) {
       element("td", {}, stateTag(mailStates, entry.state)),
       element("td", { class: "hide-mobile" }, entry.webhookState ? stateTag(hookStates, entry.webhookState) : element("span", { class: "cell-faint" }, "—")),
       element("td", { class: "cell-time" }, relative(entry.createdAt)),
-    ], () => openPeek(entry.id), entry.id === peekId);
+    ], () => openMessage(entry.id), entry.id === peekId);
   });
 }
 
@@ -432,11 +546,12 @@ function agentPage(id) {
       await load();
     } catch (reason) { showError(box, reason); if (modal.open) notify(reason.message); }
   };
-  const routes = [["", "This mailbox"], ...data.agents.filter((other) => other.id !== agent.id && other.state !== "revoked").map((other) => [other.id, `${other.label} · ${other.address}`])];
-  const routeSelect = element("select", { "aria-label": "Deliver new mail to", disabled: revoked },
+  const others = data.agents.filter((other) => other.id !== agent.id && other.state !== "revoked");
+  const routes = [["", "Don't forward"], ...others.map((other) => [other.id, `${other.label} (${other.address})`])];
+  const routeSelect = element("select", { "aria-label": "Forward new mail to", disabled: revoked },
     routes.map(([value, label]) => element("option", { value }, label)));
   routeSelect.value = agent.routeTo ?? "";
-  routeSelect.addEventListener("change", () => change("PATCH", { routeTo: routeSelect.value || null }, "Delivery updated"));
+  routeSelect.addEventListener("change", () => change("PATCH", { routeTo: routeSelect.value || null }, routeSelect.value ? "New mail will be forwarded" : "Forwarding turned off"));
 
   const copyAddress = iconButton("copy", "Copy address", async () => {
     try { await navigator.clipboard.writeText(agent.address); notify("Address copied"); } catch { notify("Could not copy"); }
@@ -460,11 +575,11 @@ function agentPage(id) {
       ["shield", "Access", stateTag(accessStates, agent.state)],
       ["route", "Email routing", stateTag(routingStates, agent.routingStatus)],
       ["hook", "Delivery", agent.webhookUrl ? element("span", { class: "cell-sub" }, tag("Webhook", "blue"), " ", agent.webhookUrl) : tag("Polling", "gray")],
-      ["inbox", "New mail goes to", routeSelect],
+      (others.length || agent.routeTo) && ["inbox", "Forward new mail to", routeSelect],
       ["calendar", "Created", fullDate.format(agent.createdAt * 1000)],
     ]),
     agent.routingError && callout("⚠️", "red", element("strong", {}, "Routing problem: "), agent.routingError),
-    agent.routeTo && callout("↪️", "blue", "New mail for this address is delivered to another mailbox. Earlier messages stay here."),
+    agent.routeTo && callout("↪️", "blue", `New mail to ${agent.address} is delivered to ${data.agents.find((other) => other.id === agent.routeTo)?.label ?? "another mailbox"} instead. Mail already here stays here.`),
     box,
     actions.length ? element("div", { class: "actions" }, actions) : null,
     heading("Mail", element("span", { class: "view-count" }, number.format(mail.length))),
@@ -501,8 +616,9 @@ function activityPage() {
 function settingsPage() {
   const installation = data.settings;
   const locked = data.agents.length > 0;
-  const domain = element("input", { class: "input", name: "domain", value: installation.domain ?? "", placeholder: "bots.example.com", required: true, disabled: locked });
-  const mode = element("select", { class: "select", name: "routingMode", disabled: locked },
+  const fixed = (value) => element("span", { class: "setting-value" }, value, element("span", { class: "faint", title: "Fixed once an agent has an address" }, icon("lock")));
+  const domain = element("input", { class: "input", name: "domain", value: installation.domain ?? "", placeholder: "bots.example.com", required: true });
+  const mode = element("select", { class: "select", name: "routingMode" },
     element("option", { value: "catchall" }, "Catch-all (apex domain)"), element("option", { value: "named" }, "Named routes (subdomain)"));
   mode.value = installation.routingMode;
   const fallback = element("select", { class: "select", name: "fallbackAgent" }, element("option", { value: "" }, "Reject unknown addresses"),
@@ -514,7 +630,8 @@ function settingsPage() {
   const save = button("Save changes", null, { type: "submit", tone: "primary" });
   let previewTimer;
   let previewSequence = 0;
-  const syncMode = () => { fallback.disabled = mode.value === "named"; };
+  let fallbackRow;
+  const syncMode = () => { if (fallbackRow) fallbackRow.hidden = mode.value === "named"; };
   const syncPreview = () => {
     clearTimeout(previewTimer);
     const sequence = ++previewSequence;
@@ -541,7 +658,6 @@ function settingsPage() {
   };
   mode.addEventListener("change", syncMode);
   retention.addEventListener("input", syncPreview);
-  syncMode();
   syncPreview();
 
   const setting = (label, hint, control) => element("div", { class: "setting" },
@@ -550,11 +666,15 @@ function settingsPage() {
 
   const form = element("form", { class: "settings-form" },
     heading("Incoming mail"),
-    setting("Mail domain", locked ? "Fixed once the first agent has an address." : "The domain or subdomain agents receive mail on.", domain),
+    setting("Mail domain", locked ? "Fixed once the first agent has an address." : "The domain or subdomain agents receive mail on.",
+      locked ? fixed(installation.domain) : domain),
     setting("Routing mode", installation.routingMode === "named" && !data.setup.namedRouting
       ? "Named routes need CF_ROUTING_TOKEN, CF_ZONE_ID and CF_WORKER_NAME on the Worker."
-      : "Subdomains need named routes: one Cloudflare rule per agent.", mode),
-    setting("Unknown addresses", "Only used with catch-all routing.", fallback),
+      : locked
+        ? (installation.routingMode === "named" ? "Each agent address gets its own Cloudflare routing rule." : "Every address on the domain reaches Agent Mail.")
+        : "Subdomains need named routes: one Cloudflare rule per agent.",
+      locked ? fixed(installation.routingMode === "named" ? "Named routes" : "Catch-all") : mode),
+    fallbackRow = setting("Unknown addresses", "Where mail to an address no agent has claimed goes.", fallback),
     heading("Outgoing mail"),
     setting("Cloudflare Email Sending", data.setup.local ? "Outgoing mail is simulated in this local session."
       : "Onboard the mail domain under Email Service → Email Sending. Sending to unverified addresses needs Workers Paid.",
@@ -564,6 +684,7 @@ function settingsPage() {
     box,
     element("div", { class: "form-actions" }, save));
 
+  syncMode();
   onForm(form, save, box, async (fields) => {
     const body = {
       retentionDays: fields.get("retentionDays") ? Number(fields.get("retentionDays")) : null,
@@ -582,6 +703,7 @@ function settingsPage() {
 function route() {
   const hash = location.hash.slice(1);
   if (hash.startsWith("agent/")) return { page: "agent", id: decodeURIComponent(hash.slice(6)) };
+  if (hash.startsWith("message/")) return { page: "message", id: decodeURIComponent(hash.slice(8)) };
   return { page: ["overview", "agents", "activity", "settings"].includes(hash) ? hash : "overview" };
 }
 
@@ -610,6 +732,8 @@ function renderChrome(current) {
   if (current.page === "agent") {
     const agent = data.agents.find((item) => item.id === current.id);
     trail.push(crumb("Agents", "#agents"), crumb(agent?.label ?? "Unknown"));
+  } else if (current.page === "message") {
+    trail.push(crumb("Activity", "#activity"), crumb(messageEntry(current.id)?.subject || "Message"));
   } else if (current.page !== "overview") {
     trail.push(crumb(names[current.page][0]));
   }
@@ -624,9 +748,10 @@ function render() {
   if (!data) return;
   const current = route();
   renderChrome(current);
-  const renderers = { overview: overviewPage, agents: agentsPage, activity: activityPage, settings: settingsPage, agent: () => agentPage(current.id) };
+  const renderers = { overview: overviewPage, agents: agentsPage, activity: activityPage, settings: settingsPage, agent: () => agentPage(current.id), message: () => messagePage(current.id) };
   view.replaceChildren(renderers[current.page]());
-  document.title = current.page === "agent"
+  document.title = current.page === "message" ? `${messageEntry(current.id)?.subject || "Message"} · Agent Mail`
+    : current.page === "agent"
     ? `${data.agents.find((item) => item.id === current.id)?.label ?? "Agent"} · Agent Mail`
     : current.page === "overview" ? "Agent Mail" : `${current.page[0].toUpperCase()}${current.page.slice(1)} · Agent Mail`;
 }
@@ -671,6 +796,8 @@ addEventListener("hashchange", () => {
   closeSidebar();
   peekId = null;
   peek.hidden = true;
+  peek.replaceChildren();
+  document.body.classList.remove("peek-open");
   window.scrollTo(0, 0);
   render();
   void load();
