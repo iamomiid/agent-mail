@@ -8,7 +8,7 @@ export interface Env {
   ACCESS_AUD?: string;
   API_ORIGIN?: string;
   APP_REPO_URL?: string;
-  SMTP2GO_API_KEY?: string;
+  EMAIL?: SendEmail;
   CF_ROUTING_TOKEN?: string;
   CF_ZONE_ID?: string;
   CF_WORKER_NAME?: string;

@@ -13,17 +13,17 @@ incoming mail ──► Cloudflare Email Routing ──► Agent Mail Worker ─
                                                      │
                                                      └──► signed webhook to the agent
 
-agent ──► POST /api/v1/messages/send ──► Agent Mail Worker ──► SMTP2GO ──► recipient
+agent ──► POST /api/v1/messages/send ──► Agent Mail Worker ──► Cloudflare Email Sending ──► recipient
 ```
 
 - **Inbound** goes through Cloudflare Email Routing to the Worker. Message metadata lives in D1, and bodies and attachments live in R2.
-- **Outbound** goes through [SMTP2GO](https://www.smtp2go.com/). Cloudflare's own sending service only allows transactional mail, and agents need to write ordinary email.
+- **Outbound** goes through [Cloudflare Email Sending](https://developers.cloudflare.com/email-service/) via the Worker's `send_email` binding. Cloudflare signs mail with DKIM for your domain and sets the `Message-ID`; Agent Mail stores that ID so replies thread correctly.
 - **Plus addressing works.** `hermes+receipts@example.com` lands in Hermes's mailbox tagged `receipts`. The agent can filter by tag.
 - **Mail is kept forever** unless you set a retention period in Settings.
 
 ## Setup
 
-You'll need a domain on Cloudflare and a free SMTP2GO account. Setup takes about 15 minutes.
+You'll need a domain on Cloudflare. Sending to arbitrary recipients needs the Workers Paid plan (see [Costs](#costs)). Setup takes about 15 minutes.
 
 ### 1. Deploy
 
@@ -66,13 +66,11 @@ Then open `/admin/#settings` and save the domain and mode. Both are locked once 
 
 ### 4. Set up sending
 
-1. In SMTP2GO, add your mail domain as a **sender domain** and add the DNS records it gives you.
-2. Create an API key with send permission.
-3. Add it to the Worker as the secret `SMTP2GO_API_KEY`:
+1. In the Cloudflare dashboard, go to **Compute → Email Service → Email Sending** and select **Onboard Domain**.
+2. Pick your mail domain (the same one agents receive on, such as `bots.example.com`). Cloudflare adds the bounce, SPF, DKIM and DMARC records on `cf-bounce.<domain>` and `_dmarc.<domain>` for you.
+3. Wait until the domain shows as ready, usually a few minutes.
 
-   ```sh
-   npx wrangler secret put SMTP2GO_API_KEY
-   ```
+The Worker already has the `EMAIL` send binding in `wrangler.jsonc`, so there is no key to add. Mail sent through Cloudflare Email Sending must follow Cloudflare's terms for that service.
 
 ### 5. Add an agent
 
@@ -93,8 +91,8 @@ That's the only thing you do per agent. Pause or revoke it anytime from the same
 
 ## Costs
 
-- **Cloudflare.** Email Routing, Workers, D1 and R2 all have free tiers. Light personal use usually fits inside them. Workers Paid ($5/month) gives more CPU time for large messages.
-- **SMTP2GO.** The free plan covers 1,000 emails a month. Check their [pricing](https://www.smtp2go.com/pricing/) and [terms](https://www.smtp2go.com/terms/).
+- **Cloudflare.** Email Routing, Workers, D1 and R2 all have free tiers. Light personal use usually fits inside them.
+- **Sending.** On Workers Free, Email Sending only delivers to [verified destination addresses](https://developers.cloudflare.com/email-service/configuration/destination-addresses/) in your account. Workers Paid ($5/month) lets agents email anyone, includes 3,000 emails a month, then $0.35 per 1,000. See [Email Service pricing](https://developers.cloudflare.com/email-service/platform/pricing/).
 - **Storage.** Mail is kept until you set a retention period. R2 storage is cheap, but it adds up.
 
 ## Limits
@@ -102,7 +100,7 @@ That's the only thing you do per agent. Pause or revoke it anytime from the same
 - Inbound messages can be up to 10 MiB with up to 25 attachments.
 - Outbound messages can have up to 25 attachments totalling 5 MiB.
 - Webhooks retry for 24 hours. After that, the agent can still catch up by polling.
-- The dashboard shows whether SMTP2GO accepted a message. Check SMTP2GO for bounces and final delivery.
+- The dashboard shows whether Cloudflare accepted a message. Check Email Sending in the Cloudflare dashboard for bounces and final delivery.
 
 ## API
 

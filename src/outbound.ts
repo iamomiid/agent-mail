@@ -1,21 +1,21 @@
-import { Buffer } from "node:buffer";
-import MailComposer from "nodemailer/lib/mail-composer/index.js";
 import {
   type Agent, type Env, type Message, type MessageState, HttpError, MAX_ATTACH_COUNT, MAX_ATTACHMENTS,
-  address, asObject, base64, decodeBase64, field, hash, headerText, invalid, nowSeconds,
+  address, asObject, decodeBase64, field, hash, headerText, invalid, nowSeconds,
 } from "./model";
 import { type MailFile, fileName, fileType, putContent } from "./storage";
 
 interface Delivery {
   state: Extract<MessageState, "accepted" | "partial" | "failed" | "uncertain">;
   providerId: string | null;
+  /** The Message-ID header Cloudflare actually sent, which replies will reference. */
+  headerId: string | null;
   error: string | null;
 }
 
 type SendRecord = Message & { request_hash: string };
 
 export function sendingConfigured(env: Env, dev: boolean): boolean {
-  return dev || !!env.SMTP2GO_API_KEY;
+  return dev || !!env.EMAIL;
 }
 
 function recipients(value: unknown): string[] {
@@ -46,38 +46,27 @@ function parseFiles(value: unknown): MailFile[] {
   });
 }
 
-async function submit(env: Env, mime: string, dev: boolean): Promise<Delivery> {
-  if (dev) return { state: "accepted", providerId: "simulated-local", error: null };
+// Cloudflare reports send failures as errors with a code. These codes mean the message was not accepted.
+const UNCERTAIN_CODES = new Set(["E_INTERNAL_SERVER_ERROR"]);
+
+async function submit(env: Env, message: EmailMessageBuilder, dev: boolean): Promise<Delivery> {
+  if (dev) return { state: "accepted", providerId: "simulated-local", headerId: null, error: null };
   const unknown: Delivery = {
-    state: "uncertain", providerId: null,
-    error: "SMTP2GO did not confirm the result. Check the provider before resending.",
+    state: "uncertain", providerId: null, headerId: null,
+    error: "Cloudflare Email Sending did not confirm the result. Check Email Sending activity before resending.",
   };
   try {
-    const response = await fetch("https://api.smtp2go.com/v3/email/mime", {
-      method: "POST", redirect: "error", signal: AbortSignal.timeout(15000),
-      headers: { "Content-Type": "application/json", "X-Smtp2go-Api-Key": env.SMTP2GO_API_KEY! },
-      body: JSON.stringify({ mime_email: mime, fastaccept: false }),
-    });
-    const data = await response.json<{
-      email_response?: { succeeded?: number; failed?: number; email_id?: string; failures?: string[] };
-      data?: { succeeded?: number; failed?: number; email_id?: string; failures?: string[]; error_code?: string };
-    }>().catch(() => null);
-    const result = data?.email_response ?? data?.data;
-    if (response.status >= 500) return unknown;
-    if (!response.ok) {
-      return { state: "failed", providerId: null, error: `SMTP2GO rejected the request (HTTP ${response.status}).` };
+    const result = await env.EMAIL!.send(message);
+    const id = typeof result?.messageId === "string" ? result.messageId.slice(0, 200) : null;
+    return { state: "accepted", providerId: id, headerId: id && /^<[^<>\s]+>$/.test(id) ? id : null, error: null };
+  } catch (reason) {
+    const detail = reason instanceof Error ? reason.message.slice(0, 300) : "";
+    if (reason instanceof TypeError) {
+      return { state: "failed", providerId: null, headerId: null, error: `Cloudflare Email Sending rejected the message: ${detail}` };
     }
-    const providerId = typeof result?.email_id === "string" ? result.email_id.slice(0, 100) : null;
-    if ((result?.succeeded ?? 0) > 0) {
-      return result?.failed ? { state: "partial", providerId, error: "SMTP2GO accepted only some recipients." }
-        : { state: "accepted", providerId, error: null };
-    }
-    if ((result?.failed ?? 0) > 0 || data?.data?.error_code) {
-      return { state: "failed", providerId, error: "SMTP2GO rejected the email. See provider activity for details." };
-    }
-    return unknown;
-  } catch {
-    return unknown;
+    const code = reason && typeof reason === "object" && "code" in reason && typeof reason.code === "string" ? reason.code : null;
+    if (!code || UNCERTAIN_CODES.has(code)) return unknown;
+    return { state: "failed", providerId: null, headerId: null, error: `Cloudflare Email Sending rejected the message (${code}): ${detail}` };
   }
 }
 
@@ -94,7 +83,7 @@ export async function sendMail(env: Env, agent: Agent, input: Record<string, unk
   };
   const prior = await lookup();
   if (prior) return replay(prior);
-  if (!sendingConfigured(env, dev)) throw new HttpError(503, "outbound_setup_required", "The owner must configure SMTP2GO sending.");
+  if (!sendingConfigured(env, dev)) throw new HttpError(503, "outbound_setup_required", "The owner must configure Cloudflare Email Sending.");
   if (agent.routing_status !== "ready") throw new HttpError(409, "address_not_ready", "The address is awaiting Cloudflare routing provisioning.");
 
   const to = parent ? recipients(parent.reply_to ?? parent.sender) : recipients(input.to);
@@ -109,23 +98,21 @@ export async function sendMail(env: Env, agent: Agent, input: Record<string, unk
   const references = parent ? [...new Set([
     ...(JSON.parse(parent.references_json) as string[]), ...(parent.header_id ? [parent.header_id] : []),
   ])].slice(-20) : [];
-  const mime = new MailComposer({
+  // Cloudflare assigns the real Message-ID when it sends. emailId is a placeholder until then.
+  const outgoing: EmailMessageBuilder = {
     from: agent.address,
     to,
     subject,
-    messageId: emailId,
-    inReplyTo: parent?.header_id ?? undefined,
-    references,
     text: text || undefined,
     html: html ?? undefined,
-    attachments: files.map((file) => ({
-      filename: file.meta.name, contentType: file.meta.type, content: Buffer.from(new Uint8Array(file.bytes)),
-    })),
-    disableFileAccess: true,
-    disableUrlAccess: true,
-    newline: "windows",
-  });
-  const raw = await mime.compile().build();
+    attachments: files.length ? files.map((file) => ({
+      disposition: "attachment" as const, filename: file.meta.name, type: file.meta.type, content: file.bytes,
+    })) : undefined,
+    headers: parent?.header_id ? { "In-Reply-To": parent.header_id, References: references.join(" ") } : undefined,
+  };
+  const encoder = new TextEncoder();
+  const size = encoder.encode(text).byteLength + (html ? encoder.encode(html).byteLength : 0)
+    + files.reduce((sum, file) => sum + file.bytes.byteLength, 0);
   const now = nowSeconds();
 
   const reserved = await env.DB.prepare(`
@@ -135,7 +122,7 @@ export async function sendMail(env: Env, agent: Agent, input: Record<string, unk
       FROM agents WHERE id = ? AND state = 'active' AND token_hash = ?
     ON CONFLICT(agent_id, send_key) DO NOTHING RETURNING id
   `).bind(id, to.join(", "), parent?.tag ?? null, subject, emailId, parent?.thread_id ?? id,
-    parent?.header_id ?? null, JSON.stringify(references), files.length, raw.byteLength, key, requestHash, now,
+    parent?.header_id ?? null, JSON.stringify(references), files.length, size, key, requestHash, now,
     agent.id, agent.token_hash).first();
   if (!reserved) {
     const existing = await lookup();
@@ -146,14 +133,14 @@ export async function sendMail(env: Env, agent: Agent, input: Record<string, unk
   let result: Delivery;
   try {
     await putContent(env, id, text, html, files);
-    result = await submit(env, base64(raw), dev);
+    result = await submit(env, outgoing, dev);
   } catch {
-    result = { state: "failed", providerId: null, error: "Agent Mail could not store the outgoing message." };
+    result = { state: "failed", providerId: null, headerId: null, error: "Agent Mail could not store the outgoing message." };
   }
 
   await env.DB.batch([
-    env.DB.prepare("UPDATE messages SET state = ?, provider_id = ?, error = ? WHERE id = ? AND state IN ('sending', 'uncertain')")
-      .bind(result.state, result.providerId, result.error, id),
+    env.DB.prepare("UPDATE messages SET state = ?, provider_id = ?, error = ?, header_id = COALESCE(?, header_id) WHERE id = ? AND state IN ('sending', 'uncertain')")
+      .bind(result.state, result.providerId, result.error, result.headerId, id),
     env.DB.prepare("INSERT OR IGNORE INTO mailbox_order (message_id) VALUES (?)").bind(id),
   ]);
   const message = (await lookup())!;

@@ -69,10 +69,10 @@ html and attachments. Provide text or html or both. Each attachment is
 {"name":"report.txt","type":"text/plain","base64":"..."}.
 Use up to 25 outbound attachments and 5 MiB combined decoded attachment data.
 
-Read the returned message.state. "accepted" means the relay accepted it.
-"partial" means some recipients failed. "failed" means submission was rejected.
-"uncertain" means submission could not be confirmed, so check the provider
-before sending again. A repeated request with the same body and Idempotency-Key
+Read the returned message.state. "accepted" means Cloudflare Email Sending
+accepted it. "failed" means it was rejected, and message.error says why.
+"uncertain" means submission could not be confirmed, so ask the owner to check
+Email Sending activity before sending again. A repeated request with the same body and Idempotency-Key
 returns the original result while the record is retained. Reusing the key
 for a different request returns 409. Use a fresh key for a separate, intentional send.
 

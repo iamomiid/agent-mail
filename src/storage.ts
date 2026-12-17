@@ -56,7 +56,7 @@ export async function cleanup(env: Env): Promise<void> {
   await env.DB.batch([
     env.DB.prepare("DELETE FROM invites WHERE expires_at < ?").bind(current),
     env.DB.prepare("INSERT OR IGNORE INTO mailbox_order (message_id) SELECT id FROM messages WHERE state = 'sending' AND created_at < ?").bind(current - 300),
-    env.DB.prepare("UPDATE messages SET state = 'uncertain', error = 'Sending was interrupted. Check the provider before resending.' WHERE state = 'sending' AND created_at < ?").bind(current - 300),
+    env.DB.prepare("UPDATE messages SET state = 'uncertain', error = 'Sending was interrupted. Check Email Sending activity before resending.' WHERE state = 'sending' AND created_at < ?").bind(current - 300),
     env.DB.prepare("UPDATE webhook_jobs SET state = 'failed', lease_until = NULL, updated_at = ?, last_error = COALESCE(last_error, 'Delivery window expired') WHERE state = 'pending' AND expires_at <= ? AND (lease_until IS NULL OR lease_until <= ?)").bind(current, current, current),
   ]);
 

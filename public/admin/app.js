@@ -246,7 +246,7 @@ function overview() {
     ["activity", "Webhook failures", stats.failed, `${number.format(stats.pending)} pending · last 24h failures`],
   ];
   const setup = !data.settings.domain ? ["Connect your mail domain", "Choose how Cloudflare routes incoming mail to Agent Mail."]
-    : !data.setup.sending ? ["Connect outbound sending", "Add your SMTP2GO credential to enable agent replies and new mail."] : null;
+    : !data.setup.sending ? ["Connect outbound sending", "Onboard your mail domain in Cloudflare Email Sending to enable agent replies and new mail."] : null;
   return [
     pageHeader("Overview", data.settings.domain ? `Mail activity for ${data.settings.domain}` : "Manage email for your agents.", inviteAction()),
     element("div", { class: "stack" },
@@ -413,9 +413,9 @@ function settingsPage() {
   });
   const connection = element("section", { class: "card" },
     element("div", { class: "card-header" }, element("h2", {}, "Outbound sending"),
-      data.setup.local ? pill("Local simulation") : data.setup.sending ? pill("Credential configured", "good") : pill("Setup needed", "warn")),
+      data.setup.local ? pill("Local simulation") : data.setup.sending ? pill("Binding configured", "good") : pill("Setup needed", "warn")),
     element("p", { class: "muted" }, data.setup.local ? "Outgoing mail is simulated in this local session."
-      : "Verify your mail domain in SMTP2GO, then add SMTP2GO_API_KEY as a Worker secret."));
+      : "Onboard your mail domain under Email Service → Email Sending in Cloudflare. Sending to addresses you have not verified needs the Workers Paid plan."));
 
   return [pageHeader("Settings", "Configure mail routing, sending, and retention."), element("div", { class: "stack" }, connection, form)];
 }
