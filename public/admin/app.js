@@ -26,7 +26,6 @@ const icons = {
   tag: '<path d="M4 12V5a1 1 0 0 1 1-1h7l8 8-8 8z"/><circle cx="8.5" cy="8.5" r="1.2"/>',
   file: '<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/>',
   send: '<path d="M4 12 20 4l-6 16-3-7z"/>',
-  globe: '<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.5 2.5 2.5 13.5 0 16M12 4c-2.5 2.5-2.5 13.5 0 16"/>',
   shield: '<path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/>',
   key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 8-8m-3 3 2 2"/>',
   clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
@@ -475,12 +474,6 @@ function overviewPage() {
       ? callout("✉️", "yellow", element("strong", {}, "Outgoing mail is not set up. "), "Onboard your mail domain in Cloudflare Email Sending so agents can send and reply.")
       : null;
   return page({ icon: "📬", title: "Agent Mail", lead: settings.domain ? `Email for your agents at ${settings.domain}.` : "Email addresses for your AI agents." },
-    props([
-      ["globe", "Mail domain", settings.domain],
-      ["route", "Incoming", settings.domain ? tag(settings.routingMode === "named" ? "Named routes" : "Catch-all", "blue") : null],
-      ["send", "Outgoing", setup.local ? tag("Simulated", "gray") : setup.sending ? tag("Cloudflare Email Sending", "green", true) : tag("Not set up", "yellow", true)],
-      ["shield", "Owner", element("span", { class: "muted" }, data.owner)],
-    ]),
     setupNote,
     heading("Last 24 hours"),
     element("div", { class: "stats" },
