@@ -1,18 +1,38 @@
+// Agent Mail owner dashboard. Plain DOM, no build step; the page CSP allows only same-origin scripts and styles.
+
 const icons = {
-  mail: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>',
-  layout: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M10 9v12"/>',
-  users: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m1-15a3 3 0 0 1 0 6m5 9v-2a4 4 0 0 0-3-4"/>',
-  activity: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
-  settings: '<path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor"/><circle cx="15" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="17" r="2" fill="currentColor"/>',
-  book: '<path d="M12 5a8 8 0 0 0-8-1v15a8 8 0 0 1 8 1 8 8 0 0 1 8-1V4a8 8 0 0 0-8 1Zm0 0v15"/>',
-  external: '<path d="M13 5h6v6m0-6-9 9m7-1v5H6V7h5"/>',
+  home: '<path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1z"/>',
+  users: '<circle cx="9" cy="8" r="3"/><path d="M3 20v-1.5A4.5 4.5 0 0 1 7.5 14h3a4.5 4.5 0 0 1 4.5 4.5V20m1-15a3 3 0 0 1 0 6m5 9v-1.5a4.5 4.5 0 0 0-3-4.2"/>',
+  inbox: '<path d="M4 13h4.5l1.5 2.5h4l1.5-2.5H20"/><path d="M6.2 5h11.6L20 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-6z"/>',
+  settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
+  book: '<path d="M12 6a8 8 0 0 0-8-1.5V19a8 8 0 0 1 8 1.5 8 8 0 0 1 8-1.5V4.5A8 8 0 0 0 12 6Zm0 0v14.5"/>',
+  external: '<path d="M14 5h5v5m0-5-8 8m6 0v6H5V7h6"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
-  arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
-  in: '<path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/>',
-  out: '<path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
-  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
   refresh: '<path d="M19 11a7 7 0 1 0-2 6m2-12v6h-6"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/>',
+  table: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M9.5 9.5v10"/>',
+  in: '<path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19h14"/>',
+  out: '<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 19h14"/>',
+  at: '<circle cx="12" cy="12" r="3.5"/><path d="M15.5 12v1.5a2.5 2.5 0 0 0 5 0V12a8.5 8.5 0 1 0-3.3 6.7"/>',
+  status: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2.5"/>',
+  route: '<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-8h6"/>',
+  hook: '<path d="M10 14a4 4 0 1 1 4 4h-6m2-8 4-6m-4 6H4"/>',
+  calendar: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4m6-4v4"/>',
+  text: '<path d="M5 6h14M5 12h14M5 18h9"/>',
+  hash: '<path d="M5 9h14M5 15h14M10 4 8 20m8-16-2 16"/>',
+  user: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1"/>',
+  tag: '<path d="M4 12V5a1 1 0 0 1 1-1h7l8 8-8 8z"/><circle cx="8.5" cy="8.5" r="1.2"/>',
+  file: '<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/>',
+  send: '<path d="M4 12 20 4l-6 16-3-7z"/>',
+  globe: '<circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c2.5 2.5 2.5 13.5 0 16M12 4c-2.5 2.5-2.5 13.5 0 16"/>',
+  shield: '<path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6z"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 8-8m-3 3 2 2"/>',
+  clock: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+  alert: '<path d="M12 4 3 20h18z"/><path d="M12 10v4m0 3v.01"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  chevrons: '<path d="m13 6 6 6-6 6M5 6l6 6-6 6"/>',
 };
 
 function element(tag, attributes = {}, ...children) {
@@ -22,8 +42,12 @@ function element(tag, attributes = {}, ...children) {
     if (name.startsWith("on") && typeof value === "function") node.addEventListener(name.slice(2), value);
     else node.setAttribute(name, value === true ? "" : value);
   }
-  node.append(...children.flat().filter((child) => child !== null && child !== undefined));
+  node.append(...children.flat(Infinity).filter((child) => child !== null && child !== undefined && child !== false));
   return node;
+}
+
+function paintIcon(node, name) {
+  node.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] ?? ""}</svg>`;
 }
 
 function icon(name) {
@@ -32,27 +56,26 @@ function icon(name) {
   return node;
 }
 
-function paintIcon(node, name) {
-  node.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] ?? ""}</svg>`;
-}
-
 document.querySelectorAll("[data-icon]").forEach((node) => paintIcon(node, node.dataset.icon));
-const select = (query) => document.querySelector(query);
-const view = select("#view");
-const modal = select("#modal");
-const toast = select("#toast");
-const pages = ["overview", "agents", "activity", "settings"];
-const activityFilter = { direction: "", agent: "", query: "" };
+
+const $ = (query) => document.querySelector(query);
+const view = $("#view");
+const modal = $("#modal");
+const toast = $("#toast");
+const peek = $("#peek");
+const sidebar = $("#sidebar");
+const scrim = $("#scrim");
 const number = new Intl.NumberFormat();
-const date = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const shortDate = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
 const fullDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+const clockTime = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
+const filters = { activity: { view: "all", agent: "", query: "" }, agents: { view: "all", query: "" } };
 let data;
+let peekId = null;
 let toastTimer;
 let loadSequence = 0;
 
-const formatDate = (time) => date.format(time * 1000);
-const formatBytes = (size) => size >= 1048576 ? `${(size / 1048576).toFixed(1)} MiB` : `${Math.ceil(size / 1024)} KiB`;
-const currentPage = () => pages.find((item) => location.hash === "#" + item) ?? "overview";
+// ---------- helpers
 
 async function api(path, options = {}) {
   const response = await fetch("/admin/api" + path, {
@@ -65,117 +88,162 @@ async function api(path, options = {}) {
   return result;
 }
 
-function message(text) {
+function notify(text) {
   clearTimeout(toastTimer);
   toast.textContent = text;
   toast.hidden = false;
-  toastTimer = setTimeout(() => { toast.hidden = true; }, 3700);
+  toastTimer = setTimeout(() => { toast.hidden = true; }, 3200);
 }
+
+function relative(seconds) {
+  const ms = Date.now() - seconds * 1000;
+  if (ms < 45_000) return "Just now";
+  if (ms < 3_600_000) return `${Math.round(ms / 60_000)} min ago`;
+  if (ms < 86_400_000) return `${Math.round(ms / 3_600_000)} h ago`;
+  if (ms < 2 * 86_400_000) return `Yesterday ${clockTime.format(seconds * 1000)}`;
+  return shortDate.format(seconds * 1000);
+}
+
+const formatBytes = (size) => size >= 1048576 ? `${(size / 1048576).toFixed(1)} MiB` : `${Math.max(1, Math.ceil(size / 1024))} KiB`;
+const initial = (text) => (text?.trim()[0] ?? "?").toUpperCase();
 
 function button(label, action, { tone = "", glyph, type = "button", ...attributes } = {}) {
-  return element("button", { class: `button ${tone}`, type, onclick: action, ...attributes }, glyph && icon(glyph), label);
+  return element("button", { class: `button ${tone}`.trim(), type, onclick: action, ...attributes }, glyph && icon(glyph), label);
 }
 
-function link(label, href, className = "inline-link", glyph) {
-  return element("a", { href, class: className }, label, glyph && icon(glyph));
+function iconButton(glyph, label, action) {
+  return element("button", { class: "icon-button", type: "button", "aria-label": label, title: label, onclick: action }, icon(glyph));
 }
 
-function pill(label, tone = "") {
-  return element("span", { class: `badge ${tone}` }, label);
+function tag(label, tone = "gray", dotted = false) {
+  return element("span", { class: `tag ${tone}${dotted ? " dotted" : ""}` }, label);
 }
 
 const mailStates = {
-  stored: ["Received", "good"], accepted: ["Relay accepted", "good"], partial: ["Partial acceptance", "warn"],
-  failed: ["Failed", "bad"], sending: ["Sending", "warn"], uncertain: ["Unconfirmed", "warn"],
+  stored: ["Received", "green"], accepted: ["Sent", "green"], partial: ["Partly sent", "yellow"],
+  failed: ["Failed", "red"], sending: ["Sending", "blue"], uncertain: ["Unconfirmed", "yellow"],
 };
+const hookStates = { delivered: ["Delivered", "green"], pending: ["Retrying", "yellow"], failed: ["Failed", "red"] };
+const accessStates = { active: ["Active", "green"], paused: ["Paused", "yellow"], revoked: ["Revoked", "red"] };
+const routingStates = { ready: ["Ready", "green"], pending: ["Setting up", "yellow"], error: ["Setup error", "red"] };
 
-const hookStates = { delivered: ["Delivered", "good"], pending: ["Pending", "warn"], failed: ["Failed", "bad"] };
+const stateTag = (map, state) => tag(...(map[state] ?? ["Unknown", "gray"]), true);
 
-function statePill(map, state) {
-  return pill(...(map[state] ?? ["—", ""]));
+function agentHealth(agent) {
+  if (agent.state === "revoked") return "red";
+  if (agent.state === "paused" || agent.routingStatus === "pending") return "yellow";
+  if (agent.routingStatus === "error") return "red";
+  return "green";
 }
 
-function showError(container, error) {
-  container.textContent = error.message;
-  container.hidden = false;
+// ---------- page building blocks
+
+function page(options, ...children) {
+  return element("div", { class: `page${options.wide ? " wide" : ""}` },
+    options.icon && element("div", { class: "page-icon", "aria-hidden": "true" }, options.icon),
+    element("h1", { class: "page-title" }, options.title),
+    options.lead && element("p", { class: "page-lead" }, options.lead),
+    children);
 }
 
-function pageHeader(title, subtitle, action) {
-  return element("header", { class: "page-header" },
-    element("div", {}, element("h1", { class: "heading" }, title), element("p", { class: "subtitle" }, subtitle)),
-    action);
+function props(rows) {
+  return element("div", { class: "props" }, rows.filter(Boolean).flatMap(([glyph, label, value]) => [
+    element("div", { class: "prop-label" }, icon(glyph), label),
+    element("div", { class: `prop-value${value === null || value === undefined || value === "" ? " empty" : ""}` }, value ?? "Empty"),
+  ]));
 }
 
-function sectionHeader(title, action) {
-  return element("div", { class: "section-head" }, element("h2", {}, title), action);
+function heading(text, extra) {
+  return element("h3", { class: "block" }, text, extra);
 }
 
-function table(headers, rows, empty, className = "") {
-  if (!rows.length) {
-    return element("div", { class: "table-frame" }, element("div", { class: "empty" },
-      icon(empty.icon), element("strong", {}, empty.title), element("p", {}, empty.copy)));
-  }
-  return element("div", { class: `table-frame ${className}` },
-    element("table", {}, element("thead", {}, element("tr", {}, headers.map((header) => element("th", { scope: "col" }, header)))),
-      element("tbody", {}, rows)));
-}
-
-function modalContent(title, ...children) {
-  const close = button("", () => modal.close(), { tone: "ghost icon-button", glyph: "close", "aria-label": "Close" });
-  modal.replaceChildren(element("div", { class: "modal-content" },
-    element("header", { class: "modal-head" }, element("h2", { id: "modal-title" }, title), close),
-    ...children));
-  if (!modal.open) modal.showModal();
-}
-
-function field(label, id, control, hint) {
-  return element("div", { class: "field" }, element("label", { for: id }, label), control,
-    hint && element("p", {}, hint));
-}
-
-function boundInput(id, options = {}) {
-  return element("input", { id, name: id, ...options });
-}
-
-function choices(id, list, selected = "", options = {}) {
-  const control = element("select", { id, name: id, ...options },
-    list.map(([value, name]) => element("option", { value }, name)));
-  control.value = selected;
-  return control;
-}
-
-function onForm(form, submit, errorBox, handler) {
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    submit.disabled = true;
-    errorBox.hidden = true;
-    try { await handler(new FormData(form)); } catch (error) { showError(errorBox, error); }
-    finally { submit.disabled = false; }
-  });
+function callout(emoji, tone, ...body) {
+  return element("div", { class: `callout ${tone}` }, element("span", { class: "callout-icon", "aria-hidden": "true" }, emoji),
+    element("div", { class: "callout-body" }, body));
 }
 
 function errorBox() {
   return element("div", { class: "error", role: "alert", hidden: true });
 }
 
-function inviteAction() {
-  if (!data.settings.domain) return link("Configure domain", "#settings", "button primary", "arrow");
-  return button("Add agent", openInvite, { tone: "primary", glyph: "plus" });
+function showError(box, error) {
+  box.textContent = error.message;
+  box.hidden = false;
+}
+
+function viewTabs(options, current, onChange) {
+  return options.map(([id, label, count]) => element("button", {
+    class: "view-tab", type: "button", "aria-pressed": String(current === id), onclick: () => onChange(id),
+  }, id === options[0][0] && icon("table"), label, count !== undefined && element("span", { class: "view-count" }, number.format(count))));
+}
+
+function searchBox(value, placeholder, onInput) {
+  const input = element("input", { type: "search", value, placeholder, "aria-label": placeholder });
+  input.addEventListener("input", () => onInput(input.value));
+  return element("label", { class: "db-search" }, icon("search"), input);
+}
+
+function dataTable(columns, rows, empty, footer) {
+  const head = element("thead", {}, element("tr", {}, columns.map(([glyph, label, className]) =>
+    element("th", { scope: "col", class: className }, element("span", {}, glyph && icon(glyph), label)))));
+  const body = rows.length ? element("tbody", {}, rows) : null;
+  return [
+    element("div", { class: "table-scroll" }, element("table", { class: "table" }, head, body)),
+    !rows.length && element("div", { class: "empty" }, element("strong", {}, empty[0]), empty[1]),
+    footer,
+  ];
+}
+
+function clickableRow(cells, action, selected = false) {
+  const row = element("tr", { tabindex: "0", class: selected ? "selected" : undefined }, cells);
+  row.addEventListener("click", action);
+  row.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); action(); }
+  });
+  return row;
+}
+
+// ---------- dialogs
+
+function openModal(title, ...children) {
+  const close = iconButton("close", "Close", () => modal.close());
+  modal.replaceChildren(element("div", { class: "modal" },
+    element("header", { class: "modal-head" }, element("h2", { id: "modal-title" }, title), close), children));
+  if (!modal.open) modal.showModal();
+}
+
+modal.addEventListener("click", (event) => { if (event.target === modal) modal.close(); });
+
+function onForm(form, submit, box, handler) {
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    submit.disabled = true;
+    box.hidden = true;
+    try { await handler(new FormData(form)); } catch (error) { showError(box, error); } finally { submit.disabled = false; }
+  });
 }
 
 function openInvite() {
-  const label = boundInput("label", { required: true, maxlength: 70, placeholder: "Hermes" });
-  const count = boundInput("count", { type: "number", min: 1, max: 10, value: 1, required: true });
-  const error = errorBox();
+  closeSidebar();
+  if (!data?.settings.domain) {
+    location.hash = "#settings";
+    notify("Set the mail domain first");
+    return;
+  }
+  const label = element("input", { class: "input", name: "label", required: true, maxlength: 70, placeholder: "Hermes", autocomplete: "off" });
+  const count = element("input", { class: "input", name: "count", type: "number", min: 1, max: 10, value: 1, required: true });
+  const box = errorBox();
   const submit = button("Create setup prompt", null, { type: "submit", tone: "primary" });
   const form = element("form", { class: "form" },
-    field("Agent name", "label", label), field("Invitations", "count", count, "Each invitation expires after one hour and can be used once."),
-    error, element("div", { class: "form-actions" }, submit));
-  onForm(form, submit, error, async (fields) => {
+    element("label", { class: "field" }, element("span", {}, "Agent name"), label),
+    element("label", { class: "field" }, element("span", {}, "Invitations"), count, element("small", {}, "Each invitation works once and expires after one hour.")),
+    box, element("div", { class: "form-actions" }, button("Cancel", () => modal.close(), { tone: "ghost" }), submit));
+  onForm(form, submit, box, async (fields) => {
     const result = await api("/invites", { method: "POST", body: { label: fields.get("label"), count: Number(fields.get("count")) } });
     showPrompts(result.invites);
   });
-  modalContent("Add agents", form);
+  openModal("Add agent", form);
+  label.focus();
 }
 
 function setupPrompt(invite) {
@@ -190,173 +258,260 @@ function setupPrompt(invite) {
   ].join("\n\n");
 }
 
+function codeBlock(label, text) {
+  const copy = button("Copy", async () => {
+    try { await navigator.clipboard.writeText(text); copy.textContent = "Copied"; } catch { notify("Select the text and copy it manually"); }
+  }, { glyph: "copy" });
+  return element("div", { class: "codeblock" }, element("div", { class: "codeblock-head" }, label, copy), element("pre", {}, text));
+}
+
 function showPrompts(invites) {
-  modalContent(invites.length === 1 ? "Your setup prompt" : "Your setup prompts",
-    element("p", { class: "muted" }, "Give each prompt privately to the agent it belongs to."),
-    element("div", {}, invites.map((invite) => {
-      const area = element("textarea", { readonly: true, "aria-label": `Setup prompt for ${invite.label}` }, setupPrompt(invite));
-      const copy = button("Copy prompt", async () => {
-        try {
-          await navigator.clipboard.writeText(area.value);
-          copy.textContent = "Copied";
-        } catch { area.focus(); area.select(); }
-      }, { glyph: "copy", tone: "primary" });
-      return element("div", { class: "prompt" }, element("strong", {}, invite.label), area, copy);
-    })));
+  openModal(invites.length === 1 ? "Setup prompt" : "Setup prompts",
+    element("p", {}, "Give each prompt privately to the agent it belongs to. It expires in one hour."),
+    invites.map((invite, index) => codeBlock(invites.length > 1 ? `${invite.label} · ${index + 1}` : invite.label, setupPrompt(invite))),
+    element("div", { class: "form-actions" }, button("Done", () => { modal.close(); void load(); }, { tone: "primary" })));
 }
 
-function activityTable(records, emptyTitle = "No mail activity yet", emptyCopy = "Incoming and outgoing email will appear here.") {
-  return table(["Message", "Agent", "Status", "Webhook", "Time", ""], records.map((entry) => {
-    const correspondence = entry.direction === "inbound" ? `From ${entry.from}` : `To ${entry.to}`;
-    return element("tr", {},
-      element("td", {}, element("strong", {}, entry.subject || "(No subject)"), element("span", { class: "metadata" }, correspondence),
-        element("span", { class: "metadata mobile-only" }, entry.tag ? `${entry.agentLabel} · +${entry.tag}` : entry.agentLabel)),
-      element("td", {}, entry.agentLabel, entry.tag && element("span", { class: "metadata" }, `+${entry.tag}`)),
-      element("td", {}, statePill(mailStates, entry.state)),
-      element("td", {}, entry.webhookState ? statePill(hookStates, entry.webhookState) : element("span", { class: "tiny" }, "—")),
-      element("td", { class: "tiny" }, formatDate(entry.createdAt)),
-      element("td", { class: "table-action" }, button("Details", () => openMessage(entry), { tone: "ghost" })));
-  }), { icon: "mail", title: emptyTitle, copy: emptyCopy }, "activity-table");
+// ---------- message peek
+
+function openPeek(id) {
+  peekId = id;
+  renderPeek();
+  render();
 }
 
-function openMessage(entry) {
-  const pairs = [
-    ["Direction", entry.direction === "inbound" ? "Received email" : "Outgoing email"],
-    ["Agent", entry.agentLabel], ["From", entry.from], ["To", entry.to],
-    ["Received tag", entry.tag ? "+" + entry.tag : "—"], ["Recorded", fullDate.format(entry.createdAt * 1000)],
-    ["Status", statePill(mailStates, entry.state)], ["Message ID", element("code", {}, entry.id)],
-    ["Message size", formatBytes(entry.bytes)], ["Attachments", String(entry.attachmentCount)],
-  ];
-  if (entry.providerId) pairs.push(["Provider ID", entry.providerId]);
-  if (entry.error) pairs.push(["Sending detail", entry.error]);
-  if (entry.webhookState) {
-    pairs.push(["Webhook", statePill(hookStates, entry.webhookState)], ["Attempts", String(entry.webhookAttempts)]);
-    if (entry.webhookStatus || entry.webhookError) pairs.push(["Last attempt", entry.webhookError ?? `HTTP ${entry.webhookStatus}`]);
-  }
-  modalContent(entry.subject || "Message details", element("dl", { class: "detail-grid" },
-    pairs.flatMap(([label, value]) => [element("dt", {}, label), element("dd", {}, value)])));
+function closePeek() {
+  peekId = null;
+  peek.hidden = true;
+  render();
 }
 
-function overview() {
-  const stats = data.stats;
-  const metrics = [
-    ["users", "Active agents", stats.agents, "Ready to use the API"],
-    ["in", "Received", stats.received, "Last 24 hours"],
-    ["out", "Relay accepted", stats.sent, "Last 24 hours"],
-    ["activity", "Webhook failures", stats.failed, `${number.format(stats.pending)} pending · last 24h failures`],
+function renderPeek() {
+  const entry = data?.activity.find((item) => item.id === peekId);
+  if (!entry) { peek.hidden = true; return; }
+  const inbound = entry.direction === "inbound";
+  const agent = data.agents.find((item) => item.id === entry.agentId);
+  const rows = [
+    ["status", "Status", stateTag(mailStates, entry.state)],
+    ["user", "Mailbox", agent ? element("a", { class: "muted-link", href: `#agent/${agent.id}`, onclick: () => closePeek() }, entry.agentLabel) : entry.agentLabel],
+    ["at", "From", entry.from],
+    ["send", "To", entry.to],
+    entry.tag && ["tag", "Plus tag", tag("+" + entry.tag, "purple")],
+    ["calendar", inbound ? "Received" : "Sent", fullDate.format(entry.createdAt * 1000)],
+    ["file", "Size", `${formatBytes(entry.bytes)}${entry.attachmentCount ? ` · ${entry.attachmentCount} attachment${entry.attachmentCount === 1 ? "" : "s"}` : ""}`],
+    entry.webhookState && ["hook", "Webhook", element("span", {}, stateTag(hookStates, entry.webhookState),
+      element("span", { class: "faint" }, ` ${entry.webhookAttempts} attempt${entry.webhookAttempts === 1 ? "" : "s"}${entry.webhookStatus ? ` · HTTP ${entry.webhookStatus}` : ""}`))],
+    ["hash", "Record ID", element("code", {}, entry.id)],
+    entry.messageId && ["hash", "Message-ID", element("code", {}, entry.messageId)],
   ];
-  const setup = !data.settings.domain ? ["Connect your mail domain", "Choose how Cloudflare routes incoming mail to Agent Mail."]
-    : !data.setup.sending ? ["Connect outbound sending", "Onboard your mail domain in Cloudflare Email Sending to enable agent replies and new mail."] : null;
-  return [
-    pageHeader("Overview", data.settings.domain ? `Mail activity for ${data.settings.domain}` : "Manage email for your agents.", inviteAction()),
-    element("div", { class: "stack" },
-      setup && element("section", { class: "card setup" }, icon("settings"),
-        element("div", { class: "setup-copy" }, element("strong", {}, setup[0]), element("p", {}, setup[1])),
-        link("Open settings", "#settings", "button", "arrow")),
-      element("section", { class: "metrics", "aria-label": "Mailbox summary" }, metrics.map(([glyph, label, value, detail]) =>
-        element("div", { class: "metric" }, element("div", { class: "metric-top" }, icon(glyph), label),
-          element("strong", {}, number.format(value)), element("small", {}, detail)))),
-      element("section", {}, sectionHeader("Recent activity", link("View activity", "#activity")),
-        activityTable(data.activity.slice(0, 7)))),
-  ];
+  peek.replaceChildren(
+    element("div", { class: "peek-bar" }, iconButton("chevrons", "Close details", closePeek)),
+    element("div", { class: "peek-body" },
+      element("div", { class: "page-icon", "aria-hidden": "true" }, inbound ? "📥" : "📤"),
+      element("h1", { class: "page-title" }, entry.subject || "(No subject)"),
+      props(rows),
+      entry.error && callout("⚠️", entry.state === "failed" ? "red" : "yellow", entry.error),
+      entry.webhookError && callout("🪝", "yellow", element("strong", {}, "Last webhook attempt: "), entry.webhookError),
+      element("p", { class: "faint" }, "Message bodies stay private to the agent. Agents read them through the API.")));
+  peek.hidden = false;
+}
+
+addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !modal.open && peekId) closePeek();
+});
+
+// ---------- activity table (shared)
+
+function activityRows(records, { mailbox = true } = {}) {
+  return records.map((entry) => {
+    const inbound = entry.direction === "inbound";
+    return clickableRow([
+      element("td", {}, element("div", { class: "cell-title" },
+        element("span", { class: "direction", title: inbound ? "Received" : "Sent" }, icon(inbound ? "in" : "out")),
+        element("span", { class: "text" }, entry.subject || "(No subject)"))),
+      element("td", {}, element("div", { class: "cell-sub" }, inbound ? entry.from : entry.to)),
+      mailbox && element("td", { class: "hide-mobile nowrap" }, element("span", { class: "cell-sub" }, entry.agentLabel), entry.tag && [" ", tag("+" + entry.tag, "purple")]),
+      !mailbox && element("td", { class: "hide-mobile" }, entry.tag ? tag("+" + entry.tag, "purple") : element("span", { class: "cell-faint" }, "—")),
+      element("td", {}, stateTag(mailStates, entry.state)),
+      element("td", { class: "hide-mobile" }, entry.webhookState ? stateTag(hookStates, entry.webhookState) : element("span", { class: "cell-faint" }, "—")),
+      element("td", { class: "cell-time" }, relative(entry.createdAt)),
+    ], () => openPeek(entry.id), entry.id === peekId);
+  });
+}
+
+const agentMailColumns = [
+  ["text", "Subject"], ["at", "From / to"], ["tag", "Tag", "hide-mobile"], ["status", "Status"],
+  ["hook", "Webhook", "hide-mobile"], ["clock", "When"],
+];
+
+const activityColumns = [
+  ["text", "Subject"], ["at", "From / to"], ["user", "Mailbox", "hide-mobile"], ["status", "Status"],
+  ["hook", "Webhook", "hide-mobile"], ["clock", "When"],
+];
+
+// ---------- pages
+
+function overviewPage() {
+  const { stats, settings, setup } = data;
+  const problems = data.activity.filter((entry) => ["failed", "uncertain"].includes(entry.state) || entry.webhookState === "failed").length;
+  const setupNote = !settings.domain
+    ? callout("👋", "blue", element("strong", {}, "Connect your mail domain. "), "Choose the domain and how Cloudflare routes incoming mail to Agent Mail.",
+      element("div", {}, button("Open settings", () => { location.hash = "#settings"; }, { tone: "primary" })))
+    : !setup.sending
+      ? callout("✉️", "yellow", element("strong", {}, "Outgoing mail is not set up. "), "Onboard your mail domain in Cloudflare Email Sending so agents can send and reply.")
+      : null;
+  return page({ icon: "📬", title: "Agent Mail", wide: true, lead: settings.domain ? `Email for your agents at ${settings.domain}.` : "Email addresses for your AI agents." },
+    props([
+      ["globe", "Mail domain", settings.domain],
+      ["route", "Incoming", settings.domain ? tag(settings.routingMode === "named" ? "Named routes" : "Catch-all", "blue") : null],
+      ["send", "Outgoing", setup.local ? tag("Simulated", "gray") : setup.sending ? tag("Cloudflare Email Sending", "green", true) : tag("Not set up", "yellow", true)],
+      ["shield", "Owner", element("span", { class: "muted" }, data.owner)],
+    ]),
+    setupNote,
+    heading("Last 24 hours"),
+    element("div", { class: "stats" },
+      [["users", "Active agents", stats.agents, `${number.format(data.agents.length)} total`],
+        ["in", "Received", stats.received, "Stored in mailboxes"],
+        ["out", "Sent", stats.sent, "Accepted by Cloudflare"],
+        ["hook", "Webhook failures", stats.failed, `${number.format(stats.pending)} retrying`]].map(([glyph, label, value, note]) =>
+        element("div", { class: "stat" }, element("div", { class: "stat-label" }, icon(glyph), label),
+          element("div", { class: "stat-value" }, number.format(value ?? 0)), element("div", { class: "stat-note" }, note)))),
+    problems ? callout("⚠️", "red", `${number.format(problems)} recent ${problems === 1 ? "message has" : "messages have"} a sending or webhook problem. `,
+      element("a", { class: "muted-link", href: "#activity", onclick: () => { filters.activity.view = "problems"; } }, "Review")) : null,
+    heading("Recent activity", element("a", { class: "muted-link", href: "#activity" }, "View all")),
+    element("div", { class: "db" }, dataTable(activityColumns, activityRows(data.activity.slice(0, 8)),
+      ["No mail yet", "Incoming and outgoing email will show up here."])));
 }
 
 function agentsPage() {
-  const rows = data.agents.map((agent) => element("tr", {},
-    element("td", {}, element("strong", {}, agent.label), element("span", { class: "metadata" }, agent.address)),
-    element("td", {}, statePill({ active: ["Active", "good"], paused: ["Paused", "warn"], revoked: ["Revoked", "bad"] }, agent.state)),
-    element("td", {}, statePill({ ready: ["Ready", "good"], pending: ["Pending", "warn"], error: ["Setup error", "bad"] }, agent.routingStatus)),
-    element("td", {}, agent.webhookUrl ? pill("Configured", "good") : element("span", { class: "tiny" }, "Polling only")),
-    element("td", { class: "table-action" }, button("Manage", () => openAgent(agent), { tone: "ghost" }))));
-  return [
-    pageHeader("Agents", "Mailboxes, access, and incoming routes.", inviteAction()),
-    table(["Agent", "Access", "Email routing", "Webhook", ""], rows, {
-      icon: "users", title: "No agents yet", copy: "Create a setup prompt and give it to the agent you want to add.",
-    }, "agent-table"),
-  ];
+  const state = filters.agents;
+  const counts = { all: data.agents.length, active: 0, paused: 0, revoked: 0 };
+  data.agents.forEach((agent) => { counts[agent.state] += 1; });
+  const rows = element("div");
+  const drawRows = () => {
+    const query = state.query.toLowerCase().trim();
+    const records = data.agents.filter((agent) => (state.view === "all" || agent.state === state.view)
+      && (!query || [agent.label, agent.address].some((value) => value.toLowerCase().includes(query))));
+    const body = records.map((agent) => clickableRow([
+      element("td", {}, element("div", { class: "cell-title" }, element("span", { class: "avatar square" }, initial(agent.label)), element("span", { class: "text" }, agent.label))),
+      element("td", {}, element("span", { class: "cell-sub" }, agent.address)),
+      element("td", {}, stateTag(accessStates, agent.state)),
+      element("td", { class: "hide-mobile" }, stateTag(routingStates, agent.routingStatus)),
+      element("td", { class: "hide-mobile" }, agent.webhookUrl ? tag("Webhook", "blue") : tag("Polling", "gray")),
+      element("td", { class: "cell-time hide-mobile" }, relative(agent.createdAt)),
+    ], () => { location.hash = `#agent/${agent.id}`; }));
+    rows.replaceChildren(...dataTable(
+      [["text", "Name"], ["at", "Address"], ["shield", "Access"], ["route", "Routing", "hide-mobile"], ["hook", "Delivery", "hide-mobile"], ["calendar", "Created", "hide-mobile"]],
+      body,
+      data.agents.length ? ["No matching agents", "Try another view or search."] : ["No agents yet", "Add an agent to create its setup prompt."],
+      element("button", { class: "new-row", type: "button", onclick: openInvite }, icon("plus"), "New agent")).filter(Boolean));
+  };
+  const bar = element("div", { class: "db-bar" },
+    viewTabs([["all", "All agents", counts.all], ["active", "Active", counts.active], ["paused", "Paused", counts.paused], ["revoked", "Revoked", counts.revoked]],
+      state.view, (id) => { state.view = id; render(); }),
+    element("div", { class: "db-tools" }, searchBox(state.query, "Search agents", (value) => { state.query = value; drawRows(); })));
+  drawRows();
+  return page({ icon: "🤖", title: "Agents", lead: "Each agent gets its own address, API token and delivery settings.", wide: true },
+    element("div", { class: "db" }, bar, rows));
 }
 
-function openAgent(agent) {
-  const routes = [["", "This agent"], ...data.agents.filter((other) => other.id !== agent.id && other.state !== "revoked").map((other) => [other.id, other.address])];
-  const route = choices("routeTo", routes, agent.routeTo ?? "", { disabled: agent.state === "revoked" });
-  const error = errorBox();
-  const save = button("Save route", null, { type: "submit", tone: "primary", disabled: agent.state === "revoked" });
-  const change = async (path, method, body, notice) => {
-    error.hidden = true;
-    try {
-      await api(path, { method, body });
-      modal.close();
-      message(notice);
-      await load();
-    } catch (reason) { showError(error, reason); }
-  };
+function agentPage(id) {
+  const agent = data.agents.find((item) => item.id === id);
+  if (!agent) {
+    return page({ icon: "🫥", title: "Agent not found" }, element("p", { class: "muted" }, "It may have been removed. ", element("a", { class: "muted-link", href: "#agents" }, "Back to agents")));
+  }
   const path = "/agents/" + agent.id;
-  const controls = [];
-  if (agent.state !== "revoked") {
-    const state = agent.state === "active" ? "paused" : "active";
-    controls.push(button(state === "paused" ? "Pause agent" : "Resume agent",
-      () => change(path, "PATCH", { state }, state === "paused" ? "Agent paused" : "Agent resumed")));
-    controls.push(button("Revoke access", () => {
-      modalContent("Revoke agent access?",
-        element("p", { class: "muted" }, `The token for ${agent.address} will stop working and incoming mail to this address will be rejected.`),
-        error,
-        element("div", { class: "form-actions" }, button("Cancel", () => openAgent(agent)),
-          button("Revoke access", () => change(path, "PATCH", { state: "revoked" }, "Agent access revoked"), { tone: "danger" })));
-    }, { tone: "danger" }));
+  const revoked = agent.state === "revoked";
+  const box = errorBox();
+  const change = async (method, body, notice, suffix = "") => {
+    box.hidden = true;
+    try {
+      await api(path + suffix, { method, body });
+      if (modal.open) modal.close();
+      notify(notice);
+      await load();
+    } catch (reason) { showError(box, reason); if (modal.open) notify(reason.message); }
+  };
+  const routes = [["", "This mailbox"], ...data.agents.filter((other) => other.id !== agent.id && other.state !== "revoked").map((other) => [other.id, `${other.label} · ${other.address}`])];
+  const routeSelect = element("select", { "aria-label": "Deliver new mail to", disabled: revoked },
+    routes.map(([value, label]) => element("option", { value }, label)));
+  routeSelect.value = agent.routeTo ?? "";
+  routeSelect.addEventListener("change", () => change("PATCH", { routeTo: routeSelect.value || null }, "Delivery updated"));
+
+  const copyAddress = iconButton("copy", "Copy address", async () => {
+    try { await navigator.clipboard.writeText(agent.address); notify("Address copied"); } catch { notify("Could not copy"); }
+  });
+
+  const actions = [];
+  if (!revoked && agent.routingStatus !== "ready") actions.push(button("Retry routing", () => change("POST", undefined, "Routing checked", "/routing/retry"), { glyph: "refresh" }));
+  if (!revoked) {
+    const next = agent.state === "active" ? "paused" : "active";
+    actions.push(button(next === "paused" ? "Pause" : "Resume", () => change("PATCH", { state: next }, next === "paused" ? "Agent paused" : "Agent resumed")));
+    actions.push(button("Revoke access", () => openModal("Revoke access?",
+      element("p", {}, `${agent.address} will stop working: its token is rejected and incoming mail to the address bounces. This can't be undone.`),
+      element("div", { class: "form-actions" }, button("Cancel", () => modal.close(), { tone: "ghost" }),
+        button("Revoke access", () => change("PATCH", { state: "revoked" }, "Access revoked"), { tone: "danger-solid" }))), { tone: "danger" }));
   }
-  if (agent.routingStatus !== "ready" && agent.state !== "revoked") {
-    controls.unshift(button("Retry routing setup", () => change(path + "/routing/retry", "POST", undefined, "Routing setup checked")));
-  }
-  const form = element("form", { class: "form" },
-    element("dl", { class: "detail-grid" },
-      element("dt", {}, "Email address"), element("dd", {}, agent.address),
-      element("dt", {}, "Email routing"), element("dd", {}, statePill({ ready: ["Ready", "good"], pending: ["Pending", "warn"], error: ["Setup error", "bad"] }, agent.routingStatus)),
-      element("dt", {}, "Webhook"), element("dd", {}, agent.webhookUrl ?? "No endpoint registered")),
-    agent.routingError && element("p", { class: "notice" }, agent.routingError),
-    field("Deliver new mail to", "routeTo", route, "Previous messages stay in the mailbox that received them."),
-    error, element("div", { class: "form-actions" }, controls, save));
-  onForm(form, save, error, (fields) => change(path, "PATCH", { routeTo: fields.get("routeTo") || null }, "Route saved"));
-  modalContent(agent.label, form);
+
+  const mail = data.activity.filter((entry) => entry.agentId === agent.id);
+  return page({ icon: "🤖", title: agent.label, wide: true },
+    props([
+      ["at", "Address", [element("span", {}, agent.address), copyAddress]],
+      ["shield", "Access", stateTag(accessStates, agent.state)],
+      ["route", "Email routing", stateTag(routingStates, agent.routingStatus)],
+      ["hook", "Delivery", agent.webhookUrl ? element("span", { class: "cell-sub" }, tag("Webhook", "blue"), " ", agent.webhookUrl) : tag("Polling", "gray")],
+      ["inbox", "New mail goes to", routeSelect],
+      ["calendar", "Created", fullDate.format(agent.createdAt * 1000)],
+    ]),
+    agent.routingError && callout("⚠️", "red", element("strong", {}, "Routing problem: "), agent.routingError),
+    agent.routeTo && callout("↪️", "blue", "New mail for this address is delivered to another mailbox. Earlier messages stay here."),
+    box,
+    actions.length ? element("div", { class: "actions" }, actions) : null,
+    heading("Mail", element("span", { class: "view-count" }, number.format(mail.length))),
+    element("div", { class: "db" }, dataTable(agentMailColumns, activityRows(mail, { mailbox: false }), ["No mail yet", "Messages to and from this agent will show up here."])));
 }
 
 function activityPage() {
-  const filter = choices("direction", [["", "All directions"], ["inbound", "Received"], ["outbound", "Sent"]], activityFilter.direction);
-  const agent = choices("activity-agent", [["", "All agents"], ...data.agents.map((entry) => [entry.id, entry.label])], activityFilter.agent);
-  const search = boundInput("activity-search", { type: "search", placeholder: "Search activity", value: activityFilter.query, "aria-label": "Search activity" });
-  const listing = element("div");
-  const refresh = button("Refresh", () => load(), { tone: "ghost", glyph: "refresh" });
-  const update = () => {
-    Object.assign(activityFilter, { direction: filter.value, agent: agent.value, query: search.value });
-    const query = search.value.toLowerCase().trim();
-    const records = data.activity.filter((entry) =>
-      (!filter.value || entry.direction === filter.value)
-      && (!agent.value || entry.agentId === agent.value)
+  const state = filters.activity;
+  const problem = (entry) => ["failed", "uncertain"].includes(entry.state) || entry.webhookState === "failed";
+  const views = { all: () => true, inbound: (entry) => entry.direction === "inbound", outbound: (entry) => entry.direction === "outbound", problems: problem };
+  const counts = Object.fromEntries(Object.entries(views).map(([key, test]) => [key, data.activity.filter(test).length]));
+  const rows = element("div");
+  const agentFilter = element("select", { class: `db-filter${state.agent ? " active" : ""}`, "aria-label": "Filter by mailbox" },
+    element("option", { value: "" }, "All mailboxes"), data.agents.map((agent) => element("option", { value: agent.id }, agent.label)));
+  agentFilter.value = state.agent;
+  const drawRows = () => {
+    const query = state.query.toLowerCase().trim();
+    const records = data.activity.filter((entry) => views[state.view](entry) && (!state.agent || entry.agentId === state.agent)
       && (!query || [entry.subject, entry.from, entry.to, entry.agentLabel, entry.tag].some((value) => value?.toLowerCase().includes(query))));
-    listing.replaceChildren(activityTable(records, data.activity.length ? "No matching activity" : "No mail activity yet",
-      data.activity.length ? "Try a different search or filter." : "Incoming and outgoing email will appear here."));
+    rows.replaceChildren(...dataTable(activityColumns, activityRows(records),
+      data.activity.length ? ["No matching messages", "Try another view, mailbox or search."] : ["No mail yet", "Incoming and outgoing email will show up here."],
+      element("div", { class: "db-foot" }, `${number.format(records.length)} of the latest ${number.format(data.activity.length)} messages`)).filter(Boolean));
   };
-  filter.setAttribute("aria-label", "Mail direction");
-  agent.setAttribute("aria-label", "Filter by agent");
-  filter.addEventListener("change", update);
-  agent.addEventListener("change", update);
-  search.addEventListener("input", update);
-  update();
-  return [
-    pageHeader("Activity", "The latest 100 messages and their delivery status."),
-    element("div", { class: "toolbar" }, filter, agent, search, element("span", { class: "toolbar-spacer" }), refresh), listing,
-  ];
+  agentFilter.addEventListener("change", () => { state.agent = agentFilter.value; agentFilter.classList.toggle("active", !!state.agent); drawRows(); });
+  const bar = element("div", { class: "db-bar" },
+    viewTabs([["all", "All mail", counts.all], ["inbound", "Received", counts.inbound], ["outbound", "Sent", counts.outbound], ["problems", "Problems", counts.problems]],
+      state.view, (id) => { state.view = id; render(); }),
+    element("div", { class: "db-tools" }, agentFilter, searchBox(state.query, "Search", (value) => { state.query = value; drawRows(); })));
+  drawRows();
+  return page({ icon: "📨", title: "Activity", lead: "The latest 100 messages across every mailbox. Select one for details.", wide: true },
+    element("div", { class: "db" }, bar, rows));
 }
 
 function settingsPage() {
   const installation = data.settings;
   const locked = data.agents.length > 0;
-  const domain = boundInput("domain", { value: installation.domain ?? "", placeholder: "example.com", required: true, disabled: locked });
-  const mode = choices("routingMode", [["catchall", "Catch-all · apex domain"], ["named", "Named routes · configured subdomain"]], installation.routingMode, { disabled: locked });
-  const fallback = choices("fallbackAgent", [["", "Reject unknown addresses"], ...data.agents.filter((agent) => agent.state !== "revoked").map((agent) => [agent.id, agent.address])], installation.fallbackAgent ?? "");
-  const retention = boundInput("retentionDays", { type: "number", placeholder: "Keep indefinitely", min: 1, max: 3650, value: installation.retentionDays ?? "" });
-  const preview = element("p", { class: "tiny", role: "status" }, "Leave this empty to keep messages and attachments indefinitely.");
-  const error = errorBox();
-  const save = button("Save settings", null, { type: "submit", tone: "primary" });
+  const domain = element("input", { class: "input", name: "domain", value: installation.domain ?? "", placeholder: "bots.example.com", required: true, disabled: locked });
+  const mode = element("select", { class: "select", name: "routingMode", disabled: locked },
+    element("option", { value: "catchall" }, "Catch-all (apex domain)"), element("option", { value: "named" }, "Named routes (subdomain)"));
+  mode.value = installation.routingMode;
+  const fallback = element("select", { class: "select", name: "fallbackAgent" }, element("option", { value: "" }, "Reject unknown addresses"),
+    data.agents.filter((agent) => agent.state !== "revoked").map((agent) => element("option", { value: agent.id }, agent.address)));
+  fallback.value = installation.fallbackAgent ?? "";
+  const retention = element("input", { class: "input", name: "retentionDays", type: "number", placeholder: "Keep forever", min: 1, max: 3650, value: installation.retentionDays ?? "" });
+  const preview = element("div", { role: "status" }, "Leave empty to keep messages and attachments forever.");
+  const box = errorBox();
+  const save = button("Save changes", null, { type: "submit", tone: "primary" });
   let previewTimer;
   let previewSequence = 0;
   const syncMode = () => { fallback.disabled = mode.value === "named"; };
@@ -364,7 +519,7 @@ function settingsPage() {
     clearTimeout(previewTimer);
     const sequence = ++previewSequence;
     if (!retention.value || !retention.validity.valid) {
-      preview.textContent = "Leave this empty to keep messages and attachments indefinitely.";
+      preview.textContent = "Leave empty to keep messages and attachments forever.";
       save.disabled = false;
       return;
     }
@@ -374,65 +529,106 @@ function settingsPage() {
       try {
         const { count } = await api("/retention-preview?days=" + encodeURIComponent(retention.value));
         if (sequence === previewSequence) {
-          preview.textContent = count ? `Saving will expire ${number.format(count)} existing ${count === 1 ? "message" : "messages"} and their attachments.`
-            : "No existing messages are past this retention period.";
+          preview.textContent = count ? `Saving deletes ${number.format(count)} existing ${count === 1 ? "message" : "messages"} and their attachments.`
+            : "No existing messages are older than this.";
         }
       } catch {
-        if (sequence === previewSequence) preview.textContent = "Could not load the retention preview.";
+        if (sequence === previewSequence) preview.textContent = "Could not check existing messages.";
       } finally {
         if (sequence === previewSequence) save.disabled = false;
       }
-    }, 140);
+    }, 160);
   };
   mode.addEventListener("change", syncMode);
   retention.addEventListener("input", syncPreview);
   syncMode();
   syncPreview();
 
-  const form = element("form", { class: "form" },
-    element("section", { class: "card form" },
-      element("div", { class: "card-header" }, element("h2", {}, "Mail routing")),
-      element("div", { class: "form-grid" }, field("Mail domain", "domain", domain), field("Routing mode", "routingMode", mode)),
-      field("Unknown address fallback", "fallbackAgent", fallback, "Available when Cloudflare delivers unmatched mail through a catch-all."),
-      locked && element("p", { class: "tiny" }, "The domain and routing mode are fixed after an address is claimed."),
-      !data.setup.namedRouting && !(locked && installation.routingMode === "catchall") && element("p", { class: "tiny" }, "Named routes need a zone-scoped Cloudflare routing credential and the Worker name.")),
-    element("section", { class: "card form" },
-      element("div", { class: "card-header" }, element("h2", {}, "Message retention")),
-      field("Delete after (days)", "retentionDays", retention), preview),
-    error, element("div", { class: "form-actions" }, save));
+  const setting = (label, hint, control) => element("div", { class: "setting" },
+    element("div", { class: "setting-text" }, element("div", {}, label), hint && element("div", {}, hint)),
+    element("div", { class: "setting-control" }, control));
 
-  onForm(form, save, error, async (fields) => {
+  const form = element("form", { class: "settings-form" },
+    heading("Incoming mail"),
+    setting("Mail domain", locked ? "Fixed once the first agent has an address." : "The domain or subdomain agents receive mail on.", domain),
+    setting("Routing mode", installation.routingMode === "named" && !data.setup.namedRouting
+      ? "Named routes need CF_ROUTING_TOKEN, CF_ZONE_ID and CF_WORKER_NAME on the Worker."
+      : "Subdomains need named routes: one Cloudflare rule per agent.", mode),
+    setting("Unknown addresses", "Only used with catch-all routing.", fallback),
+    heading("Outgoing mail"),
+    setting("Cloudflare Email Sending", data.setup.local ? "Outgoing mail is simulated in this local session."
+      : "Onboard the mail domain under Email Service → Email Sending. Sending to unverified addresses needs Workers Paid.",
+      data.setup.local ? tag("Simulated") : data.setup.sending ? tag("Connected", "green", true) : tag("Not set up", "yellow", true)),
+    heading("Retention"),
+    setting("Delete messages after (days)", preview, retention),
+    box,
+    element("div", { class: "form-actions" }, save));
+
+  onForm(form, save, box, async (fields) => {
     const body = {
       retentionDays: fields.get("retentionDays") ? Number(fields.get("retentionDays")) : null,
       fallbackAgent: fields.get("fallbackAgent") || null,
     };
     if (!locked) Object.assign(body, { domain: fields.get("domain"), routingMode: fields.get("routingMode") });
     await api("/settings", { method: "PATCH", body });
-    message("Settings saved");
+    notify("Settings saved");
     await load();
   });
-  const connection = element("section", { class: "card" },
-    element("div", { class: "card-header" }, element("h2", {}, "Outbound sending"),
-      data.setup.local ? pill("Local simulation") : data.setup.sending ? pill("Binding configured", "good") : pill("Setup needed", "warn")),
-    element("p", { class: "muted" }, data.setup.local ? "Outgoing mail is simulated in this local session."
-      : "Onboard your mail domain under Email Service → Email Sending in Cloudflare. Sending to addresses you have not verified needs the Workers Paid plan."));
-
-  return [pageHeader("Settings", "Configure mail routing, sending, and retention."), element("div", { class: "stack" }, connection, form)];
+  return page({ icon: "⚙️", title: "Settings", lead: "Mail routing, sending and retention for this deployment." }, form);
 }
 
-const renderers = { overview, agents: agentsPage, activity: activityPage, settings: settingsPage };
+// ---------- chrome
+
+function route() {
+  const hash = location.hash.slice(1);
+  if (hash.startsWith("agent/")) return { page: "agent", id: decodeURIComponent(hash.slice(6)) };
+  return { page: ["overview", "agents", "activity", "settings"].includes(hash) ? hash : "overview" };
+}
+
+function crumb(label, href, glyph) {
+  return href ? element("a", { href }, glyph, label) : element("span", { class: "crumb" }, glyph, label);
+}
+
+function renderChrome(current) {
+  document.querySelectorAll(".nav a[data-page]").forEach((link) => {
+    if (link.dataset.page === current.page) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current");
+  });
+  $("#workspace-domain").textContent = data.settings.domain ?? "No domain yet";
+  $("#identity").hidden = false;
+  $("#avatar").textContent = initial(data.owner);
+  $("#owner-email").textContent = data.owner;
+
+  const agentNav = $("#agent-nav");
+  const visible = data.agents.filter((agent) => agent.state !== "revoked");
+  agentNav.replaceChildren(...(visible.length ? visible.map((agent) => element("a", {
+    href: `#agent/${agent.id}`, class: "agent-link", "aria-current": current.page === "agent" && current.id === agent.id ? "page" : undefined,
+  }, element("span", { class: "avatar square" }, initial(agent.label)), element("span", { class: "label" }, agent.label),
+  element("span", { class: `dot ${agentHealth(agent)}`, title: accessStates[agent.state]?.[0] }))) : [element("div", { class: "nav-empty" }, "No agents yet")]));
+
+  const names = { overview: ["Home", "🏠"], agents: ["Agents", "🤖"], activity: ["Activity", "📨"], settings: ["Settings", "⚙️"] };
+  const trail = [crumb("Agent Mail", current.page === "overview" ? null : "#overview")];
+  if (current.page === "agent") {
+    const agent = data.agents.find((item) => item.id === current.id);
+    trail.push(crumb("Agents", "#agents"), crumb(agent?.label ?? "Unknown"));
+  } else if (current.page !== "overview") {
+    trail.push(crumb(names[current.page][0]));
+  }
+  $("#crumbs").replaceChildren(...trail.flatMap((item, index) => index ? [element("span", { class: "sep" }, "/"), item] : [item]));
+  $("#topbar-actions").replaceChildren(...[
+    iconButton("refresh", "Refresh", () => { void load(); notify("Refreshed"); }),
+    current.page !== "settings" && button("New agent", openInvite, { tone: "primary hide-mobile", glyph: "plus" }),
+  ].filter(Boolean));
+}
 
 function render() {
   if (!data) return;
-  const page = currentPage();
-  document.querySelectorAll(".navigation a").forEach((item) => {
-    if (item.getAttribute("href") === "#" + page) item.setAttribute("aria-current", "page");
-    else item.removeAttribute("aria-current");
-  });
-  select("#identity").hidden = false;
-  select("#avatar").textContent = data.owner.slice(0, 1).toUpperCase();
-  select("#owner-email").textContent = data.owner;
-  view.replaceChildren(...renderers[page]());
+  const current = route();
+  renderChrome(current);
+  const renderers = { overview: overviewPage, agents: agentsPage, activity: activityPage, settings: settingsPage, agent: () => agentPage(current.id) };
+  view.replaceChildren(renderers[current.page]());
+  document.title = current.page === "agent"
+    ? `${data.agents.find((item) => item.id === current.id)?.label ?? "Agent"} · Agent Mail`
+    : current.page === "overview" ? "Agent Mail" : `${current.page[0].toUpperCase()}${current.page.slice(1)} · Agent Mail`;
 }
 
 async function load() {
@@ -443,17 +639,39 @@ async function load() {
     if (sequence !== loadSequence) return;
     data = result;
     render();
+    if (peekId) renderPeek();
   } catch (error) {
     if (sequence !== loadSequence) return;
-    const alert = element("p", { class: "error", role: "alert" }, error.message);
-    view.replaceChildren(pageHeader("Agent Mail", "The dashboard could not load."), element("div", { class: "stack" }, alert,
-      element("div", {}, button("Try again", load, { glyph: "refresh" }))));
+    view.replaceChildren(page({ icon: "⚠️", title: "Couldn't load Agent Mail" },
+      callout("🔒", "red", error.message), element("div", { class: "actions" }, button("Try again", load, { glyph: "refresh" }))));
   } finally {
     if (sequence === loadSequence) view.setAttribute("aria-busy", "false");
   }
 }
 
+function openSidebar() {
+  sidebar.classList.add("open");
+  scrim.hidden = false;
+  $("#menu").setAttribute("aria-expanded", "true");
+}
+
+function closeSidebar() {
+  sidebar.classList.remove("open");
+  scrim.hidden = true;
+  $("#menu").setAttribute("aria-expanded", "false");
+}
+
+$("#menu").addEventListener("click", openSidebar);
+scrim.addEventListener("click", closeSidebar);
+$("#nav-add").addEventListener("click", openInvite);
+sidebar.addEventListener("click", (event) => { if (event.target.closest("a")) closeSidebar(); });
+
 addEventListener("hashchange", () => {
+  if (modal.open) modal.close();
+  closeSidebar();
+  peekId = null;
+  peek.hidden = true;
+  window.scrollTo(0, 0);
   render();
   void load();
 });
