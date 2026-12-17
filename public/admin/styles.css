@@ -141,6 +141,7 @@ h3.block .muted-link { margin-left: auto; font-size: 14px; font-weight: 400; }
 .prop-label svg { width: 16px; height: 16px; color: var(--faint); }
 .prop-value { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 34px; padding: 4px 8px; border-radius: 4px; min-width: 0; overflow-wrap: anywhere; }
 .prop-value.empty { color: var(--faint); }
+.prop-url { min-width: 0; overflow-wrap: anywhere; user-select: all; }
 .prop-value select, .prop-value input { border: 0; background: transparent; padding: 3px 6px; margin: -3px -6px; border-radius: 4px; max-width: 100%; }
 .prop-value select:hover, .prop-value input:hover, .prop-value select:focus, .prop-value input:focus { background: var(--hover); outline: none; }
 

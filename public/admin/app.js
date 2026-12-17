@@ -553,9 +553,10 @@ function agentPage(id) {
   routeSelect.value = agent.routeTo ?? "";
   routeSelect.addEventListener("change", () => change("PATCH", { routeTo: routeSelect.value || null }, routeSelect.value ? "New mail will be forwarded" : "Forwarding turned off"));
 
-  const copyAddress = iconButton("copy", "Copy address", async () => {
-    try { await navigator.clipboard.writeText(agent.address); notify("Address copied"); } catch { notify("Could not copy"); }
+  const copy = (value, what) => iconButton("copy", `Copy ${what}`, async () => {
+    try { await navigator.clipboard.writeText(value); notify(`${what[0].toUpperCase()}${what.slice(1)} copied`); } catch { notify("Could not copy"); }
   });
+  const copyAddress = copy(agent.address, "address");
 
   const actions = [];
   if (!revoked && agent.routingStatus !== "ready") actions.push(button("Retry routing", () => change("POST", undefined, "Routing checked", "/routing/retry"), { glyph: "refresh" }));
@@ -574,7 +575,7 @@ function agentPage(id) {
       ["at", "Address", [element("span", {}, agent.address), copyAddress]],
       ["shield", "Access", stateTag(accessStates, agent.state)],
       ["route", "Email routing", stateTag(routingStates, agent.routingStatus)],
-      ["hook", "Delivery", agent.webhookUrl ? element("span", { class: "cell-sub" }, tag("Webhook", "blue"), " ", agent.webhookUrl) : tag("Polling", "gray")],
+      ["hook", "Delivery", agent.webhookUrl ? [tag("Webhook", "blue"), element("span", { class: "prop-url" }, agent.webhookUrl), copy(agent.webhookUrl, "webhook URL")] : tag("Polling", "gray")],
       (others.length || agent.routeTo) && ["inbox", "Forward new mail to", routeSelect],
       ["calendar", "Created", fullDate.format(agent.createdAt * 1000)],
     ]),
