@@ -62,7 +62,7 @@ Pick one mode:
 
   Also turn on **Subaddressing** in Email Routing settings so `+tag` addresses match.
 
-Then open `/admin/#settings` and save the domain and mode. Both are locked once the first agent signs up.
+Then open `/admin/settings` and save the domain and mode. Both are locked once the first agent signs up.
 
 ### 4. Set up sending
 

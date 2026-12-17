@@ -234,7 +234,7 @@ function onForm(form, submit, box, handler) {
 function openInvite() {
   closeSidebar();
   if (!data?.settings.domain) {
-    location.hash = "#settings";
+    navigate("/admin/settings");
     notify("Set the mail domain first");
     return;
   }
@@ -287,7 +287,7 @@ function messageEntry(id) {
 }
 
 function openMessage(id) {
-  if (peekMode === "full") { location.hash = `#message/${encodeURIComponent(id)}`; return; }
+  if (peekMode === "full") { navigate(messagePath(id)); return; }
   peekId = id;
   renderPeek();
   render();
@@ -309,7 +309,7 @@ function setPeekMode(mode, id) {
     peekId = null;
     peek.hidden = true;
     document.body.classList.remove("peek-open");
-    location.hash = `#message/${encodeURIComponent(id)}`;
+    navigate(messagePath(id));
   } else if (route().page === "message") {
     peekId = null;
     history.back();
@@ -375,7 +375,7 @@ function messageDocument(entry) {
   const agent = data.agents.find((item) => item.id === entry.agentId);
   const rows = [
     ["status", "Status", stateTag(mailStates, entry.state)],
-    ["user", "Mailbox", agent ? element("a", { class: "muted-link", href: `#agent/${agent.id}` }, agent.label) : entry.agentLabel ?? null],
+    ["user", "Mailbox", agent ? element("a", { class: "muted-link", href: agentPath(agent.id) }, agent.label) : entry.agentLabel ?? null],
     ["at", "From", entry.from],
     ["send", "To", entry.to],
     entry.tag && ["tag", "Plus tag", tag("+" + entry.tag, "purple")],
@@ -470,7 +470,7 @@ function overviewPage() {
   const problems = data.activity.filter((entry) => ["failed", "uncertain"].includes(entry.state) || entry.webhookState === "failed").length;
   const setupNote = !settings.domain
     ? callout("👋", "blue", element("strong", {}, "Connect your mail domain. "), "Choose the domain and how Cloudflare routes incoming mail to Agent Mail.",
-      element("div", {}, button("Open settings", () => { location.hash = "#settings"; }, { tone: "primary" })))
+      element("div", {}, button("Open settings", () => { navigate("/admin/settings"); }, { tone: "primary" })))
     : !setup.sending
       ? callout("✉️", "yellow", element("strong", {}, "Outgoing mail is not set up. "), "Onboard your mail domain in Cloudflare Email Sending so agents can send and reply.")
       : null;
@@ -491,8 +491,8 @@ function overviewPage() {
         element("div", { class: "stat" }, element("div", { class: "stat-label" }, icon(glyph), label),
           element("div", { class: "stat-value" }, number.format(value ?? 0)), element("div", { class: "stat-note" }, note)))),
     problems ? callout("⚠️", "red", `${number.format(problems)} recent ${problems === 1 ? "message has" : "messages have"} a sending or webhook problem. `,
-      element("a", { class: "muted-link", href: "#activity", onclick: () => { filters.activity.view = "problems"; } }, "Review")) : null,
-    heading("Recent activity", element("a", { class: "muted-link", href: "#activity" }, "View all")),
+      element("a", { class: "muted-link", href: "/admin/activity", onclick: () => { filters.activity.view = "problems"; } }, "Review")) : null,
+    heading("Recent activity", element("a", { class: "muted-link", href: "/admin/activity" }, "View all")),
     element("div", { class: "db" }, dataTable(activityColumns, activityRows(data.activity.slice(0, 8)),
       ["No mail yet", "Incoming and outgoing email will show up here."])));
 }
@@ -513,7 +513,7 @@ function agentsPage() {
       element("td", { class: "hide-mobile" }, stateTag(routingStates, agent.routingStatus)),
       element("td", { class: "hide-mobile" }, agent.webhookUrl ? tag("Webhook", "blue") : tag("Polling", "gray")),
       element("td", { class: "cell-time hide-mobile" }, relative(agent.createdAt)),
-    ], () => { location.hash = `#agent/${agent.id}`; }));
+    ], () => navigate(agentPath(agent.id))));
     rows.replaceChildren(...dataTable(
       [["text", "Name"], ["at", "Address"], ["shield", "Access"], ["route", "Routing", "hide-mobile"], ["hook", "Delivery", "hide-mobile"], ["calendar", "Created", "hide-mobile"]],
       body,
@@ -532,7 +532,7 @@ function agentsPage() {
 function agentPage(id) {
   const agent = data.agents.find((item) => item.id === id);
   if (!agent) {
-    return page({ icon: "🫥", title: "Agent not found" }, element("p", { class: "muted" }, "It may have been removed. ", element("a", { class: "muted-link", href: "#agents" }, "Back to agents")));
+    return page({ icon: "🫥", title: "Agent not found" }, element("p", { class: "muted" }, "It may have been removed. ", element("a", { class: "muted-link", href: "/admin/agents" }, "Back to agents")));
   }
   const path = "/agents/" + agent.id;
   const revoked = agent.state === "revoked";
@@ -701,11 +701,27 @@ function settingsPage() {
 
 // ---------- chrome
 
+const agentPath = (id) => `/admin/agents/${encodeURIComponent(id)}`;
+const messagePath = (id) => `/admin/messages/${encodeURIComponent(id)}`;
+
 function route() {
-  const hash = location.hash.slice(1);
-  if (hash.startsWith("agent/")) return { page: "agent", id: decodeURIComponent(hash.slice(6)) };
-  if (hash.startsWith("message/")) return { page: "message", id: decodeURIComponent(hash.slice(8)) };
-  return { page: ["overview", "agents", "activity", "settings"].includes(hash) ? hash : "overview" };
+  const parts = location.pathname.replace(/^\/admin\/?/, "").split("/").filter(Boolean);
+  if (parts[0] === "agents" && parts[1]) return { page: "agent", id: decodeURIComponent(parts[1]) };
+  if (parts[0] === "messages" && parts[1]) return { page: "message", id: decodeURIComponent(parts[1]) };
+  return { page: ["agents", "activity", "settings"].includes(parts[0]) ? parts[0] : "overview" };
+}
+
+function navigate(path) {
+  if (path !== location.pathname) history.pushState(null, "", path);
+  routeChanged();
+}
+
+// Old dashboard links used #agent/<id>, #message/<id> and #settings.
+if (location.hash.length > 1) {
+  const [page, id] = location.hash.slice(1).split("/");
+  const path = page === "agent" && id ? agentPath(decodeURIComponent(id)) : page === "message" && id ? messagePath(decodeURIComponent(id))
+    : ["agents", "activity", "settings"].includes(page) ? `/admin/${page}` : "/admin/";
+  history.replaceState(null, "", path);
 }
 
 function crumb(label, href, glyph) {
@@ -724,17 +740,17 @@ function renderChrome(current) {
   const agentNav = $("#agent-nav");
   const visible = data.agents.filter((agent) => agent.state !== "revoked");
   agentNav.replaceChildren(...(visible.length ? visible.map((agent) => element("a", {
-    href: `#agent/${agent.id}`, class: "agent-link", "aria-current": current.page === "agent" && current.id === agent.id ? "page" : undefined,
+    href: agentPath(agent.id), class: "agent-link", "aria-current": current.page === "agent" && current.id === agent.id ? "page" : undefined,
   }, element("span", { class: "avatar square" }, initial(agent.label)), element("span", { class: "label" }, agent.label),
   element("span", { class: `dot ${agentHealth(agent)}`, title: accessStates[agent.state]?.[0] }))) : [element("div", { class: "nav-empty" }, "No agents yet")]));
 
   const names = { overview: ["Home", "🏠"], agents: ["Agents", "🤖"], activity: ["Activity", "📨"], settings: ["Settings", "⚙️"] };
-  const trail = [crumb("Agent Mail", current.page === "overview" ? null : "#overview")];
+  const trail = [crumb("Agent Mail", current.page === "overview" ? null : "/admin/")];
   if (current.page === "agent") {
     const agent = data.agents.find((item) => item.id === current.id);
-    trail.push(crumb("Agents", "#agents"), crumb(agent?.label ?? "Unknown"));
+    trail.push(crumb("Agents", "/admin/agents"), crumb(agent?.label ?? "Unknown"));
   } else if (current.page === "message") {
-    trail.push(crumb("Activity", "#activity"), crumb(messageEntry(current.id)?.subject || "Message"));
+    trail.push(crumb("Activity", "/admin/activity"), crumb(messageEntry(current.id)?.subject || "Message"));
   } else if (current.page !== "overview") {
     trail.push(crumb(names[current.page][0]));
   }
@@ -792,7 +808,17 @@ scrim.addEventListener("click", closeSidebar);
 $("#nav-add").addEventListener("click", openInvite);
 sidebar.addEventListener("click", (event) => { if (event.target.closest("a")) closeSidebar(); });
 
-addEventListener("hashchange", () => {
+document.addEventListener("click", (event) => {
+  const link = event.target.closest("a[href]");
+  if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  if (link.target || link.hasAttribute("download") || link.origin !== location.origin) return;
+  if (!link.pathname.startsWith("/admin/") || link.pathname.startsWith("/admin/api/")) return;
+  event.preventDefault();
+  navigate(link.pathname);
+});
+addEventListener("popstate", () => routeChanged());
+
+function routeChanged() {
   if (modal.open) modal.close();
   closeSidebar();
   peekId = null;
@@ -802,5 +828,5 @@ addEventListener("hashchange", () => {
   window.scrollTo(0, 0);
   render();
   void load();
-});
+}
 load();

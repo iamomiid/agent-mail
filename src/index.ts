@@ -40,6 +40,9 @@ app.use("/admin/*", requireOwner);
 app.route("/admin/api", adminApi);
 app.get("/admin/*", (c) => {
   if (c.req.path.startsWith("/admin/api/") || c.req.path === "/admin/api") return c.notFound();
+  // Dashboard pages (/admin/agents/…, /admin/settings, …) have no file extension: serve the app shell.
+  const last = c.req.path.slice(c.req.path.lastIndexOf("/") + 1);
+  if (!last.includes(".")) return c.env.ASSETS.fetch(new Request(new URL("/admin/", c.req.url), c.req.raw));
   return c.env.ASSETS.fetch(c.req.raw);
 });
 
