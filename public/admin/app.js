@@ -147,7 +147,7 @@ function agentHealth(agent) {
 // ---------- page building blocks
 
 function page(options, ...children) {
-  return element("div", { class: `page${options.wide ? " wide" : ""}` },
+  return element("div", { class: "page" },
     options.icon && element("div", { class: "page-icon", "aria-hidden": "true" }, options.icon),
     element("h1", { class: "page-title" }, options.title),
     options.lead && element("p", { class: "page-lead" }, options.lead),
@@ -422,7 +422,7 @@ addEventListener("keydown", (event) => {
 function messagePage(id) {
   const entry = messageEntry(id);
   if (!entry) {
-    const holder = element("div", { class: "page wide" }, element("p", { class: "loading" }, "Loading message…"));
+    const holder = element("div", {}, element("div", { class: "page" }, element("p", { class: "loading" }, "Loading message…")));
     api(`/messages/${encodeURIComponent(id)}`).then((result) => {
       bodies.set(id, { entry: result.message, ...result });
       if (route().page === "message" && route().id === id) render();
@@ -474,7 +474,7 @@ function overviewPage() {
     : !setup.sending
       ? callout("✉️", "yellow", element("strong", {}, "Outgoing mail is not set up. "), "Onboard your mail domain in Cloudflare Email Sending so agents can send and reply.")
       : null;
-  return page({ icon: "📬", title: "Agent Mail", wide: true, lead: settings.domain ? `Email for your agents at ${settings.domain}.` : "Email addresses for your AI agents." },
+  return page({ icon: "📬", title: "Agent Mail", lead: settings.domain ? `Email for your agents at ${settings.domain}.` : "Email addresses for your AI agents." },
     props([
       ["globe", "Mail domain", settings.domain],
       ["route", "Incoming", settings.domain ? tag(settings.routingMode === "named" ? "Named routes" : "Catch-all", "blue") : null],
@@ -525,7 +525,7 @@ function agentsPage() {
       state.view, (id) => { state.view = id; render(); }),
     element("div", { class: "db-tools" }, searchBox(state.query, "Search agents", (value) => { state.query = value; drawRows(); })));
   drawRows();
-  return page({ icon: "🤖", title: "Agents", lead: "Each agent gets its own address, API token and delivery settings.", wide: true },
+  return page({ icon: "🤖", title: "Agents", lead: "Each agent gets its own address, API token and delivery settings." },
     element("div", { class: "db" }, bar, rows));
 }
 
@@ -570,7 +570,7 @@ function agentPage(id) {
   }
 
   const mail = data.activity.filter((entry) => entry.agentId === agent.id);
-  return page({ icon: "🤖", title: agent.label, wide: true },
+  return page({ icon: "🤖", title: agent.label },
     props([
       ["at", "Address", [element("span", {}, agent.address), copyAddress]],
       ["shield", "Access", stateTag(accessStates, agent.state)],
@@ -610,7 +610,7 @@ function activityPage() {
       state.view, (id) => { state.view = id; render(); }),
     element("div", { class: "db-tools" }, agentFilter, searchBox(state.query, "Search", (value) => { state.query = value; drawRows(); })));
   drawRows();
-  return page({ icon: "📨", title: "Activity", lead: "The latest 100 messages across every mailbox. Select one for details.", wide: true },
+  return page({ icon: "📨", title: "Activity", lead: "The latest 100 messages across every mailbox. Select one for details." },
     element("div", { class: "db" }, bar, rows));
 }
 

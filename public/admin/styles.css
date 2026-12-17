@@ -122,8 +122,7 @@ svg { display: block; width: 18px; height: 18px; flex: none; }
 /* ---------- page ---------- */
 .view { flex: 1; }
 .loading { padding: 24px; color: var(--faint); }
-.page { width: 100%; max-width: 900px; margin: 0 auto; padding: 56px 96px 120px; }
-.page.wide { max-width: 1080px; }
+.page { width: 100%; max-width: 1080px; margin: 0 auto; padding: 56px 96px 120px; }
 .page-icon { font-size: 54px; line-height: 1; margin-bottom: 14px; user-select: none; }
 .page-title { font-size: 40px; line-height: 1.2; font-weight: 700; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .page-lead { margin-top: 6px; color: var(--subtle); font-size: 16px; }
