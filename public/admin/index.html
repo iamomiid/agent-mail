@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Agent Mail</title>
+  <link rel="icon" type="image/png" href="/admin/icon.png">
+  <link rel="stylesheet" href="/admin/styles.css">
+  <script type="module" src="/admin/app.js"></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="#overview" aria-label="Agent Mail overview">
+        <span class="brand-icon" data-icon="mail"></span><span>Agent Mail</span>
+      </a>
+      <nav class="navigation" aria-label="Workspace">
+        <a href="#overview"><span data-icon="layout"></span>Overview</a>
+        <a href="#agents"><span data-icon="users"></span>Agents</a>
+        <a href="#activity"><span data-icon="activity"></span>Activity</a>
+        <a href="#settings"><span data-icon="settings"></span>Settings</a>
+      </nav>
+      <div class="sidebar-footer">
+        <a class="docs-link" href="/api-guide.txt" target="_blank" rel="noopener"><span data-icon="book"></span>API documentation<span class="external" data-icon="external"></span></a>
+        <div class="identity" id="identity" hidden>
+          <span class="avatar" id="avatar"></span>
+          <div><strong>Owner</strong><small id="owner-email"></small></div>
+        </div>
+      </div>
+    </aside>
+    <main>
+      <div id="view" class="view" aria-busy="true">
+        <p class="muted" role="status">Loading Agent Mail…</p>
+      </div>
+    </main>
+  </div>
+  <dialog id="modal" aria-labelledby="modal-title"></dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>
