@@ -334,6 +334,20 @@ async function fetchBody(id) {
   return record;
 }
 
+// Plain-text mail: turn http(s) URLs into links that open outside the dashboard.
+function linkify(text) {
+  const parts = [];
+  let last = 0;
+  for (const match of text.matchAll(/https?:\/\/[^\s<>"]+/g)) {
+    const url = match[0].replace(/[.,;:!?)\]'>]+$/, "");
+    parts.push(text.slice(last, match.index),
+      element("a", { class: "mail-link", href: url, target: "_blank", rel: "noopener noreferrer" }, url));
+    last = match.index + url.length;
+  }
+  parts.push(text.slice(last));
+  return parts;
+}
+
 function bodySection(id) {
   const section = element("div", { class: "mail-body" }, element("p", { class: "faint" }, "Loading message…"));
   fetchBody(id).then(({ content }) => {
@@ -341,7 +355,7 @@ function bodySection(id) {
       section.replaceChildren(callout("🗄️", "gray", "The message body is no longer stored. It may have expired under your retention setting."));
       return;
     }
-    const text = content.text?.trim() ? element("div", { class: "mail-text" }, content.text) : null;
+    const text = content.text?.trim() ? element("div", { class: "mail-text" }, linkify(content.text)) : null;
     const html = content.hasHtml ? element("iframe", {
       class: "mail-frame", sandbox: "", title: "HTML version of the email", referrerpolicy: "no-referrer", loading: "lazy",
       src: `/admin/api/messages/${encodeURIComponent(id)}/html`,
